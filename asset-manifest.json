@@ -1,13 +1,13 @@
 {
   "files": {
     "main.css": "/static/css/main.67265b83.css",
-    "main.js": "/static/js/main.74df854f.js",
+    "main.js": "/static/js/main.db88f12b.js",
     "static/js/206.7acaaee8.chunk.js": "/static/js/206.7acaaee8.chunk.js",
     "static/media/NYTKarnakCondensed.otf": "/static/media/NYTKarnakCondensed.627467d03df2bf6fa5d0.otf",
     "index.html": "/index.html"
   },
   "entrypoints": [
     "static/css/main.67265b83.css",
-    "static/js/main.74df854f.js"
+    "static/js/main.db88f12b.js"
   ]
 }
