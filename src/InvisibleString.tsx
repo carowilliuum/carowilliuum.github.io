@@ -42,27 +42,16 @@ export default function InvisibleString() {
 				WebkitOverflowScrolling: "touch",
 			}}
 		>
-			<a
-				href="/crossword"
-				style={{
-					position: "fixed",
-					top: 20,
-					left: 20,
-					zIndex: 1,
-					padding: "10px 14px",
-					borderRadius: 999,
-					background: "rgba(255,255,255,0.88)",
-					color: "#111827",
-					textDecoration: "none",
-					fontFamily: "inherit",
-					fontSize: 14,
-					fontWeight: 600,
-					boxShadow: "0 8px 24px rgba(15, 23, 42, 0.12)",
-					backdropFilter: "blur(8px)",
-				}}
-			>
-				Open crossword
-			</a>
+			<nav className="home-links" aria-label="Explore">
+				<a href="/crossword">Open crossword</a>
+				<a href="/apartment/">
+					<svg width="17" height="17" viewBox="0 0 24 24" fill="none"
+						stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
+						<path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z" />
+					</svg>
+					Our apartment
+				</a>
+			</nav>
 
 			<div
 				className="relative rounded-2xl shadow-2xl"
@@ -81,7 +70,20 @@ export default function InvisibleString() {
           0%   { background-position: 0px 0px; }
           100% { background-position: 80px 80px; }
         }
-        a:hover { transform: translateY(-1px); }
+        .home-links {
+          display: flex; flex-wrap: wrap; gap: 10px; position: fixed; z-index: 1;
+          top: max(18px, env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left));
+        }
+        .home-links a {
+          display: inline-flex; gap: 7px; align-items: center; min-height: 44px; padding: 0 14px;
+          border-radius: 999px; background: rgba(255,255,255,.92); color: #111827;
+          box-shadow: 0 8px 24px rgba(15,23,42,.12); text-decoration: none;
+          font-size: 14px; font-weight: 600; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+        }
+        .home-links a:hover { transform: translateY(-1px); }
+        @media (max-width: 345px) {
+          .home-links a { padding: 0 10px; font-size: 13px; }
+        }
         div::-webkit-scrollbar { width: 10px; height: 10px; }
         div::-webkit-scrollbar-thumb { background: #c7cbe1; border-radius: 8px; }
         div::-webkit-scrollbar-track { background: transparent; }

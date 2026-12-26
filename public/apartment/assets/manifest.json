@@ -1,0 +1,91 @@
+{
+  "version": 5,
+  "settings": {
+    "version": 2,
+    "tonemapping": "none",
+    "highPrecisionRendering": false,
+    "background": {
+      "color": [
+        0,
+        0,
+        0
+      ]
+    },
+    "postEffectSettings": {
+      "sharpness": {
+        "enabled": false,
+        "amount": 0
+      },
+      "bloom": {
+        "enabled": false,
+        "intensity": 0.1,
+        "blurLevel": 2
+      },
+      "grading": {
+        "enabled": false,
+        "brightness": 1,
+        "contrast": 1,
+        "saturation": 1,
+        "tint": [
+          1,
+          1,
+          1
+        ]
+      },
+      "vignette": {
+        "enabled": false,
+        "intensity": 0.5,
+        "inner": 0.3,
+        "outer": 0.75,
+        "curvature": 1
+      },
+      "fringing": {
+        "enabled": false,
+        "intensity": 0.5
+      }
+    },
+    "animTracks": [],
+    "cameras": [
+      {
+        "initial": {
+          "position": [
+            2.977979381779911,
+            0.04284131042234661,
+            0.47497318621485207
+          ],
+          "target": [
+            2.090481048806708,
+            -0.2299690261569428,
+            0.8463506616024696
+          ],
+          "fov": 62
+        }
+      }
+    ],
+    "annotations": [],
+    "startMode": "default"
+  },
+  "sourceSHA256": "ba1d58abce194addc4c04c522412cc4651ddfcbd66004d7f89d28478761596d4",
+  "counts": {
+    "full": 3385703,
+    "lite": 1048576
+  },
+  "files": {
+    "full.sog": {
+      "bytes": 36293674,
+      "sha256": "1f2d37cd5d242be1ae5d331882d685bbb11a7274b0b5b4cb95fa4c27734605fb"
+    },
+    "lite.sog": {
+      "bytes": 9405227,
+      "sha256": "083b76e32138fd323b123e6ce86773b57d858478f2a372077fdc3b034f11dcbf"
+    },
+    "surfaces.json": {
+      "bytes": 802255,
+      "sha256": "f5082ba091b16600023316dea30d7def905dcae5e6d992a2001ff3b8801d2b06"
+    },
+    "viewer.js": {
+      "bytes": 4089307,
+      "sha256": "ea62172a02ec0b9db0c3b3a5b6c32a4c6fea1169c946409fdb58faa7a91b45f4"
+    }
+  }
+}
