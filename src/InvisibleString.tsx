@@ -37,19 +37,21 @@ export default function InvisibleString() {
 	return (
 		<div
 			ref={wrapperRef}
-			className="w-screen h-screen overflow-scroll bg-[radial-gradient(ellipse_at_center,_#0b10201a,_transparent_60%)]"
 			style={{
+				position: "fixed",
+				inset: 0,
+				overflow: "scroll",
 				WebkitOverflowScrolling: "touch",
 			}}
 		>
 			<nav className="home-links" aria-label="Explore">
 				<a href="/crossword">Open crossword</a>
-				<a href="/apartment/">
+				<a className="apartment-link" href="/apartment/" aria-label="1145 apartment tour">
 					<svg width="17" height="17" viewBox="0 0 24 24" fill="none"
 						stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
 						<path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z" />
 					</svg>
-					Our apartment
+					1145
 				</a>
 			</nav>
 
@@ -72,14 +74,16 @@ export default function InvisibleString() {
         }
         .home-links {
           display: flex; flex-wrap: wrap; gap: 10px; position: fixed; z-index: 1;
-          top: max(18px, env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left));
+          top: max(18px, env(safe-area-inset-top)); pointer-events: none;
+          left: max(14px, env(safe-area-inset-left)); right: max(14px, env(safe-area-inset-right));
         }
         .home-links a {
-          display: inline-flex; gap: 7px; align-items: center; min-height: 44px; padding: 0 14px;
+          display: inline-flex; gap: 7px; align-items: center; min-height: 44px; padding: 0 14px; pointer-events: auto;
           border-radius: 999px; background: rgba(255,255,255,.92); color: #111827;
           box-shadow: 0 8px 24px rgba(15,23,42,.12); text-decoration: none;
           font-size: 14px; font-weight: 600; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
         }
+        .home-links .apartment-link { margin-left: auto; background: #007f5b; color: #fff; }
         .home-links a:hover { transform: translateY(-1px); }
         @media (max-width: 345px) {
           .home-links a { padding: 0 10px; font-size: 13px; }
