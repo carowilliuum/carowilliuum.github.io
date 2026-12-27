@@ -62,6 +62,9 @@ export function field(host, {records,palette: colors}, fov, style, gentle = fals
   const size = Math.max(.85, focal / 450);
   const radius = Math.hypot(width, height) / 2;
   const bins = Array.from({length: 640}, () => []);
+  const orbit = style === 'orbit' || style === 'sand';
+  const flights = orbit ? bins.map(() => []) : null;
+  const trail = 205;
   // The engraving follows strips of the captured luminance and depth.
   const dx = Math.max(4, width / 240), dy = Math.max(8, height / 72);
   const rows = Array.from({length: Math.ceil(height / dy)}, () => new Map());
@@ -80,15 +83,34 @@ export function field(host, {records,palette: colors}, fov, style, gentle = fals
       const row = rows[Math.ceil((height - y) / dy) - 1];
       const column = Math.floor(x / dx);
       if (!row.has(column)) row.set(column, {height:.32 * tone + .5 * depth, index});
-    } else if (style === 'orbit' || style === 'sand') {
+    } else if (orbit) {
       time = .08 + .58 * (1-d) + .22 * jitter + .12 * depth / 7;
     }
-    bins[Math.min(639, Math.floor(time * 640))].push(x, y, index, jitter);
+    const bin = Math.min(bins.length - 1, Math.floor(time * bins.length));
+    const group = bins[bin];
+    // Use the same three broad streams in portrait and landscape. Pick
+    // the turn once per particle so it never flips across the ±π seam.
+    if (orbit && group.length % 12 === 0) {
+      const seed = Math.imul(code ^ (code >>> 16), 0x45d9f3b) >>> 0;
+      const scatter = (seed & 65535) / 65536 - .5;
+      const phase = (seed >>> 16) / 65536;
+      const arm = Math.floor(3*jitter) * (2*Math.PI/3);
+      const theta = arm + 7*d + 4*time + .19*(tone/15-.5) + .38*scatter;
+      const delta = theta - Math.atan2(v,u) - .5;
+      const turn = Math.atan2(Math.sin(delta), Math.cos(delta)) + .5;
+      flights[bin].push(u, v, index, turn, phase, size * (.5 + tone/18));
+    }
+    group.push(x, y, index, jitter);
   }
-  let last = 0;
-  const paint = progress => {
-    const next = Math.floor(progress * bins.length);
-    if (next === last) return;
+  // Prepare the denser field in small batches during the orbit to avoid
+  // doing a full neighbor search on the first frame of the dissolve.
+  const batches = infill(records, palette, focal, width, height, size, ink);
+  let last = 0, fill, reveal;
+  const paint = (progress, seconds = 0) => {
+    const position = progress * bins.length;
+    const next = Math.floor(position);
+    if (!fill && progress > .04 && progress < 1) fill = batches.next().value;
+    if (next === last && (!orbit || progress >= 1)) return;
     for (; last < next; last++) {
       const group = bins[last];
       for (let i = 0; i < group.length; i += 4) {
@@ -128,39 +150,34 @@ export function field(host, {records,palette: colors}, fov, style, gentle = fals
         light.stroke();
       });
     } else {
-      // Rotate a thinning shell of points into place along logarithmic arcs.
-      for (let k = next; k < Math.min(next+205,640); k++) {
-        const t = (k-next) / 205;
-        const group = bins[k];
-        // Under Reduce Motion, pulse stationary spiral arms in place.
-        // The settled centers still accumulate at their true locations.
-        light.globalAlpha = gentle ? .65*Math.sin(Math.PI*t) : .87*(1-t);
-        for (let i=0; i<group.length; i+=12) {
-          // Three loose spiral arms unwind to each center's true bearing.
-          const {tone, glow} = palette[group[i+2]];
-          light.fillStyle = glow;
-          const u = group[i]-width/2, v = group[i+1]-height/2;
-          const distance = Math.hypot(u,v);
-          const arm = Math.floor(3 * group[i+3]) * (2*Math.PI/3);
-          const theta = arm + 7*distance/radius + (gentle ? 0 : 4*progress) + .19*(tone/15-.5);
-          const side = size * (.5 + tone/18);
-          if (gentle) {
-            light.fillRect(width/2 + distance*Math.cos(theta), height/2 + distance*Math.sin(theta), side, side);
-            continue;
-          }
-          const delta = theta - Math.atan2(v,u);
-          const ease = Math.min(1,t*1.85);
-          const angle = Math.atan2(Math.sin(delta),Math.cos(delta)) * ease*ease*(3-2*ease);
+      // Interpolate the moving points between bins, even on slow
+      // connections. A small continuous drift keeps the stream alive.
+      const drift = .12 * Math.sin(seconds * 1.6);
+      for (let k = next; k < Math.min(next + trail, bins.length); k++) {
+        const t = (k + 1 - position) / trail;
+        const group = flights[k];
+        light.globalAlpha = gentle ? .8*Math.sin(Math.PI*t) : .87*(1-t);
+        for (let i=0; i<group.length; i+=6) {
+          const u = group[i], v = group[i+1], phase = group[i+4];
+          // With Reduce Motion, light up different parts of the same
+          // paths and drift a short distance instead of sweeping across.
+          const travel = gentle ? .96*phase + .04*t : t;
+          const turn = group[i+3] - 4*travel*trail/bins.length;
+          const angle = turn * smooth(travel*1.85) + drift * t * (gentle ? .12 : 1);
           const c = Math.cos(angle), s = Math.sin(angle);
-          const r = 1 - .34*t;
-          light.fillRect(width/2 + r*(u*c-v*s),height/2 + r*(u*s+v*c),side,side);
+          const r = 1 - .34*travel;
+          const x = width/2 + r*(u*c-v*s), y = height/2 + r*(u*s+v*c);
+          const side = group[i+5];
+          if (x < -side || x >= width || y < -side || y >= height) continue;
+          light.fillStyle = palette[group[i+2]].glow;
+          light.fillRect(x,y,side,side);
         }
       }
     }
   };
-  let fill, reveal;
   paint.finish = (density, visibility) => {
-    fill ??= infill(records, palette, focal, width, height, size, ink);
+    // Resizing during the dissolve creates a new field at full progress.
+    while (!fill) fill = batches.next().value;
     fill(density);
     if (visibility > 0) {
       reveal ??= uncover(ink,width,height);
@@ -185,7 +202,7 @@ function shuffled(total) {
 
 // Draw short spans only between observed neighbors. The coarse depth and
 // luminance gates keep foreground silhouettes from bleeding into the walls.
-function infill(records, palette, focal, width, height, size, ink) {
+function* infill(records, palette, focal, width, height, size, ink) {
   // Shuffle the camera-sorted records and overlap two offset grids so
   // neither scan lines nor cell edges get traced into the upholstery.
   const cell = Math.max(8, size * 7);
@@ -193,8 +210,10 @@ function infill(records, palette, focal, width, height, size, ink) {
   const prior = new Uint32Array(2*columns*(Math.ceil(height/cell)+1));
   const spans = Array.from({length:128}, () => []);
   const factor = focal / 1024;
-  for (const n of shuffled(records.length)) {
-    const code = records[n];
+  const order = shuffled(records.length);
+  for (let n=0; n<order.length; n++) {
+    if (n && n % 6144 === 0) yield;
+    const code = records[order[n]];
     const u = code & 4095, v = (code >>> 12) & 2047;
     const x = (u-2048)*factor + width/2, y = (v-1024)*factor + height/2;
     if (x<0 || x>=width || y<0 || y>=height) continue;
@@ -281,7 +300,7 @@ function smooth(value) {
 
 export function opening(room, fov, reduced, handheld) {
   const still = reduced && !handheld;
-  let painted = 0;
+  let painted = 0, seconds = 0, rate = 1/3;
   const host = document.getElementById('wave');
   const scene = document.getElementById('scene');
   const loader = document.getElementById('loader');
@@ -292,13 +311,12 @@ export function opening(room, fov, reduced, handheld) {
   const style = ['radial','etch','orbit'].includes(requested) ? requested : 'sand';
   const request = new AbortController();
   let render, records, frame, done, closed = false, value = 0, goal = .14;
-  const start = performance.now();
-  let previous = start;
+  let previous = performance.now();
   function resize() {
     if (!records || closed) return;
     host.replaceChildren();
     render = field(host, records, fov, style, reduced);
-    render(still ? 1 : painted);
+    render(still ? 1 : painted, seconds);
   }
   window.addEventListener('resize',resize);
   fetch('./assets/' + room + '.dots?v=7.3', {signal:request.signal, priority:'high'})
@@ -328,15 +346,22 @@ export function opening(room, fov, reduced, handheld) {
     meter.setAttribute('aria-valuenow', Math.floor(100*fraction));
   }
   function tick(now) {
-    const step = Math.max(0, Math.min(.08, (now-previous)/1000));
+    const step = Math.max(0, Math.min(.05, (now-previous)/1000));
     previous = now;
-    const limit = Math.min(goal, (now-start)/3000);
-    value = Math.max(value, Math.min(limit, value + step*.62));
-    // A cached scan can outrun the dot fetch. Start from an empty field
-    // and cap each frame's advance even if WebKit paused during decoding.
+    // Treat network updates as speed hints. Ease towards the new rate,
+    // reserving the last centers until the first real frame is available.
+    const lead = .20 + .68*goal - value;
+    const cruise = Math.min(1/3, Math.max(.012, lead * 1.15));
+    const target = done ? 1/3 : Math.min(cruise, Math.max(0, .84-value)*.55);
+    rate += (target-rate) * (1-Math.exp(-step/.22));
+    value = Math.min(done ? 1 : .84, value + step*rate);
     if (render && !still) {
-      painted = Math.min(value, painted + step*.62);
-      render(painted);
+      seconds += step;
+      // If the dots arrived late, close the gap smoothly from an empty
+      // field. Never skip straight to the frame implied by the download.
+      const catchUp = Math.min(.48, rate + (value-painted)*1.8);
+      painted = Math.min(value, painted + step*catchUp);
+      render(painted, seconds);
     }
     if (done && value >= 1 && (still || !render || painted >= 1)) {
       if (still) {
@@ -362,13 +387,16 @@ export function opening(room, fov, reduced, handheld) {
           ') saturate(' + (1+.48*warmth) + ')';
       }
       render?.finish(density, coverage);
-      progress(.88 + .12*density);
+      progress(render ? .88 + .12*density : .22 + .78*density);
       loader.style.opacity = 1 - reveal;
       if (reveal >= 1) {
         stop();
         return;
       }
-    } else progress(value * (still ? 1 : .88));
+    } else {
+      // A late dot file still gets its share of the bar while it catches up.
+      progress(still ? value : .22*value + .66*painted);
+    }
     frame = requestAnimationFrame(tick);
   }
   frame = requestAnimationFrame(tick);
