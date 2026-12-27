@@ -299,7 +299,6 @@ function smooth(value) {
 }
 
 export function opening(room, fov, reduced, handheld) {
-  const still = reduced && !handheld;
   let painted = 0, seconds = 0, rate = 1/3;
   const host = document.getElementById('wave');
   const scene = document.getElementById('scene');
@@ -309,13 +308,19 @@ export function opening(room, fov, reduced, handheld) {
   const line = meter.querySelector('i');
   const requested = new URLSearchParams(location.search).get('opening');
   const style = ['radial','etch','orbit'].includes(requested) ? requested : 'sand';
+  // Only the iPhone orbit uses the full particle paths with Reduce Motion.
+  // Room walks and the other openings retain their motion preferences.
+  const fullOrbit = (style === 'sand' || style === 'orbit') &&
+    (navigator.platform === 'iPhone' || /iPhone/i.test(navigator.userAgent));
+  const gentle = reduced && !fullOrbit;
+  const still = gentle && !handheld;
   const request = new AbortController();
   let render, records, frame, done, closed = false, value = 0, goal = .14;
   let previous = performance.now();
   function resize() {
     if (!records || closed) return;
     host.replaceChildren();
-    render = field(host, records, fov, style, reduced);
+    render = field(host, records, fov, style, gentle);
     render(still ? 1 : painted, seconds);
   }
   window.addEventListener('resize',resize);

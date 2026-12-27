@@ -10,7 +10,7 @@
     location.replace('./walk/' + location.search + location.hash);
   }
 </script>
-<link rel="stylesheet" href="./walk/tour.css?v=7.4.2">
+<link rel="stylesheet" href="./walk/tour.css?v=7.4.3">
 <style>
 body { overflow:auto; min-height:100vh; min-height:100svh; display:grid; place-items:center }
 main { width:min(1180px,89%); padding:5vh 0 }
@@ -43,15 +43,15 @@ small { font-size:12px; color:#a8b6aa; margin-top:6px; font-weight:400 }
   <h1><img src="../type/title.svg?v=7.3" alt="1045 sixth str"></h1>
   <p>Choose an opening to enter the apartment.</p>
   <nav aria-label="Opening styles">
-    <a href="./walk/?opening=radial&amp;v=7.4.2"><figure></figure><strong>Radial</strong><small>From the center out</small></a>
-    <a href="./walk/?opening=etch&amp;v=7.4.2"><figure></figure><strong>Etching</strong><small>Contours rise from the floor</small></a>
-    <a href="./walk/?opening=orbit&amp;v=7.4.2"><figure></figure><strong>Orbit</strong><small>Spirals in the room’s colors</small></a>
-    <a href="./walk/?opening=sand&amp;v=7.4.2"><figure></figure><strong>Orbit Sand</strong><small>Light sand on black</small></a>
+    <a href="./walk/?opening=radial&amp;v=7.4.3"><figure></figure><strong>Radial</strong><small>From the center out</small></a>
+    <a href="./walk/?opening=etch&amp;v=7.4.3"><figure></figure><strong>Etching</strong><small>Contours rise from the floor</small></a>
+    <a href="./walk/?opening=orbit&amp;v=7.4.3"><figure></figure><strong>Orbit</strong><small>Spirals in the room’s colors</small></a>
+    <a href="./walk/?opening=sand&amp;v=7.4.3"><figure></figure><strong>Orbit Sand</strong><small>Light sand on black</small></a>
   </nav>
 </main>
 <script type="module">
 if (new URLSearchParams(location.search).has('compare')) {
-const { decode, field } = await import('./walk/opening.js?v=7.4.2');
+const { decode, field } = await import('./walk/opening.js?v=7.4.3');
 document.querySelector('main').hidden = false;
 const asset = await fetch('./walk/assets/living.dots?v=7.3');
 const dots = decode(await asset.arrayBuffer(), 5);
