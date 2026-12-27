@@ -1,0 +1,116 @@
+{
+  "version": "7.3",
+  "settings": {
+    "version": 2,
+    "tonemapping": "none",
+    "highPrecisionRendering": false,
+    "background": {
+      "color": [
+        0,
+        0,
+        0
+      ]
+    },
+    "postEffectSettings": {
+      "sharpness": {
+        "enabled": false,
+        "amount": 0
+      },
+      "bloom": {
+        "enabled": false,
+        "intensity": 0.1,
+        "blurLevel": 2
+      },
+      "grading": {
+        "enabled": false,
+        "brightness": 1,
+        "contrast": 1,
+        "saturation": 1,
+        "tint": [
+          1,
+          1,
+          1
+        ]
+      },
+      "vignette": {
+        "enabled": false,
+        "intensity": 0.5,
+        "inner": 0.3,
+        "outer": 0.75,
+        "curvature": 1
+      },
+      "fringing": {
+        "enabled": false,
+        "intensity": 0.5
+      }
+    },
+    "animTracks": [],
+    "cameras": [
+      {
+        "initial": {
+          "position": [
+            2.977979381779911,
+            0.04284131042234661,
+            0.47497318621485207
+          ],
+          "target": [
+            2.090481048806708,
+            -0.2299690261569428,
+            0.8463506616024696
+          ],
+          "fov": 62
+        }
+      }
+    ],
+    "annotations": [],
+    "startMode": "default"
+  },
+  "sourceSHA256": "01b123d1aee3477e02a7ae155ceedb073d30ef0b6adeb3953180587cbaf03c15",
+  "counts": {
+    "full": 3898686,
+    "lite": 1048576,
+    "plus": 2359296
+  },
+  "files": {
+    "bath.dots": {
+      "bytes": 264184,
+      "sha256": "cf47456bc64fef81852c0bc29a00896cdc0b2564da81e2592a82a6ff466917f6"
+    },
+    "bedroom.dots": {
+      "bytes": 358240,
+      "sha256": "fb27b7cdfd17067cb0d755b3099c2324c4cfb6d74842a75819c408bac6d8f858"
+    },
+    "dining.dots": {
+      "bytes": 303472,
+      "sha256": "8734a38bf39735bef34de6613594b0775d57b1aa62aaa45208f675cb22ef9eb4"
+    },
+    "full.sog": {
+      "bytes": 37246839,
+      "sha256": "841514d5a5486bb154694890019ed6d142afbaac45e3871f2573ded4d6164cf9"
+    },
+    "kitchen.dots": {
+      "bytes": 717288,
+      "sha256": "8fa294db74ef373e28de0b038943d1ba9473cdbc44d00a4e4c6686fba31515db"
+    },
+    "lite.sog": {
+      "bytes": 7235687,
+      "sha256": "af9facb93b72aa86b451ac48cdc2e0e328a17446d824982def0032962e7c5ce6"
+    },
+    "living.dots": {
+      "bytes": 735664,
+      "sha256": "c7ca679f9aea08288c8f34a7cfa8c49d5adcc88bd06809488227f9a37c75ba91"
+    },
+    "plus.sog": {
+      "bytes": 19137647,
+      "sha256": "06124a3a204c7667da4c3c54e9072a250eed17a082eb23dd39d77aee79f974b4"
+    },
+    "surfaces.json": {
+      "bytes": 982348,
+      "sha256": "ac2e8c5e9efcbfd14652bd4937a0505b6b3dc95208ea31c887db165ddcb5ecea"
+    },
+    "viewer.js": {
+      "bytes": 4096034,
+      "sha256": "f1827434ad346127a39e98fcbb09c36164adff5990d6b94016233b23ae982586"
+    }
+  }
+}
