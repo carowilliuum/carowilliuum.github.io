@@ -103,17 +103,28 @@ h1, h2 { margin: 0 }
 [data-mode=free] .zoom, [data-mode=free] .adjacent, [data-mode=free] .actions { display: none }
 #loader { isolation: isolate; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: var(--pad) }
 #wave {
-  position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  -webkit-mask-image: radial-gradient(ellipse, #0002 0%, #000b 54%, #000 82%);
-  mask-image: radial-gradient(ellipse, #0002 0%, #000b 54%, #000 82%);
+  position: absolute; inset: 0; overflow: hidden; pointer-events: none;
+  --radius: 100%;
 }
+#wave img {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: var(--width); height: var(--height);
+}
+#wave::after {
+  content: ''; position: absolute; inset: 0;
+  background:
+    radial-gradient(ellipse min(68vw, 510px) min(23vh, 180px), #000f, #000e 35%, transparent 100%),
+    radial-gradient(ellipse, #0004 35%, #000a 105%),
+    radial-gradient(circle, transparent var(--radius), #000 calc(var(--radius) + 35%));
+}
+#loader > :not(#wave) { position: relative }
 h1 img { display: block; width: min(76vw, 520px); filter: drop-shadow(0 2px 10px #000) }
 #progress {
   height: 2px; width: clamp(126px, 24vw, 204px); margin-top: clamp(15px, 2vw, 24px);
-  background: #ffffff75; box-shadow: 0 0 4px #000; border-radius: 2px;
+  background: #ffffffad; box-shadow: 0 0 4px #000; border-radius: 2px;
 }
 #progress i {
-  display: block; height: 100%; background: #18c392; border-radius: inherit;
+  display: block; height: 100%; background: #366947; border-radius: inherit;
   transform: scaleX(0); transform-origin: left;
 }
 html:not([data-ready]) #scene { filter: grayscale(1) }

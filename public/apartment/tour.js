@@ -1,6 +1,6 @@
 import { rooms, zones, zoneAt, roomAt, walk, aim, move, glide, clamp } from './navigation.mjs?v=7';
 import { makePlan } from './plan.js?v=7';
-import { opening } from './opening.js?v=7';
+import { opening } from './opening.js?v=7.1';
 
 const $ = id => document.getElementById(id);
 const root = document.documentElement;
@@ -288,7 +288,7 @@ function fail(text) {
 }
 
 async function get(file) {
-  const response = await fetch('./assets/' + file + '?v=7');
+  const response = await fetch('./assets/' + file + (file === 'manifest.json' ? '?v=7.1' : '?v=7'));
   if (!response.ok || response.headers.get('content-type')?.includes('text/html')) throw Error('Missing ' + file);
   return response;
 }
