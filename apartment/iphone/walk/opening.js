@@ -39,7 +39,7 @@ export function decode(buffer, stride = 1) {
 
 // Each record is an observed center projected through the room's camera.
 // Accumulate settled dots once. Only the moving frontier needs redrawing.
-export function field(host, {records,palette: colors}, fov, style) {
+export function field(host, {records,palette: colors}, fov, style, gentle = false) {
   const palette = colors.map(entry => style === 'sand' ? entry.sand : entry.natural);
   const layer = () => {
     const canvas = document.createElement('canvas');
@@ -132,7 +132,9 @@ export function field(host, {records,palette: colors}, fov, style) {
       for (let k = next; k < Math.min(next+205,640); k++) {
         const t = (k-next) / 205;
         const group = bins[k];
-        light.globalAlpha = .87*(1-t);
+        // Under Reduce Motion, pulse stationary spiral arms in place.
+        // The settled centers still accumulate at their true locations.
+        light.globalAlpha = gentle ? .65*Math.sin(Math.PI*t) : .87*(1-t);
         for (let i=0; i<group.length; i+=12) {
           // Three loose spiral arms unwind to each center's true bearing.
           const {tone, glow} = palette[group[i+2]];
@@ -140,13 +142,17 @@ export function field(host, {records,palette: colors}, fov, style) {
           const u = group[i]-width/2, v = group[i+1]-height/2;
           const distance = Math.hypot(u,v);
           const arm = Math.floor(3 * group[i+3]) * (2*Math.PI/3);
-          const theta = arm + 7*distance/radius + 4*progress + .19*(tone/15-.5);
+          const theta = arm + 7*distance/radius + (gentle ? 0 : 4*progress) + .19*(tone/15-.5);
+          const side = size * (.5 + tone/18);
+          if (gentle) {
+            light.fillRect(width/2 + distance*Math.cos(theta), height/2 + distance*Math.sin(theta), side, side);
+            continue;
+          }
           const delta = theta - Math.atan2(v,u);
           const ease = Math.min(1,t*1.85);
           const angle = Math.atan2(Math.sin(delta),Math.cos(delta)) * ease*ease*(3-2*ease);
           const c = Math.cos(angle), s = Math.sin(angle);
           const r = 1 - .34*t;
-          const side = size * (.5 + tone/18);
           light.fillRect(width/2 + r*(u*c-v*s),height/2 + r*(u*s+v*c),side,side);
         }
       }
@@ -273,7 +279,9 @@ function smooth(value) {
   return t*t*(3-2*t);
 }
 
-export function opening(room, fov, reduced) {
+export function opening(room, fov, reduced, handheld) {
+  const still = reduced && !handheld;
+  let painted = 0;
   const host = document.getElementById('wave');
   const scene = document.getElementById('scene');
   const loader = document.getElementById('loader');
@@ -284,15 +292,16 @@ export function opening(room, fov, reduced) {
   const style = ['radial','etch','orbit'].includes(requested) ? requested : 'sand';
   const request = new AbortController();
   let render, records, frame, done, closed = false, value = 0, goal = .14;
-  let start = performance.now(), previous = start;
+  const start = performance.now();
+  let previous = start;
   function resize() {
     if (!records || closed) return;
     host.replaceChildren();
-    render = field(host, records, fov, style);
-    render(reduced ? 1 : value);
+    render = field(host, records, fov, style, reduced);
+    render(still ? 1 : painted);
   }
   window.addEventListener('resize',resize);
-  fetch('./assets/' + room + '.dots?v=7.3', {signal:request.signal})
+  fetch('./assets/' + room + '.dots?v=7.3', {signal:request.signal, priority:'high'})
     .then(r => {
       if (!r.ok) throw Error('No dot preview');
       return r.arrayBuffer();
@@ -300,8 +309,6 @@ export function opening(room, fov, reduced) {
       if (closed || settling) return;
       records = decode(buffer);
       resize();
-      // Leave time for a visible build even if the point file arrived late.
-      start = Math.max(start, performance.now() - 3000 * value);
     }).catch(() => { /* A failed preview must never block the actual room. */ });
 
   function stop() {
@@ -325,9 +332,14 @@ export function opening(room, fov, reduced) {
     previous = now;
     const limit = Math.min(goal, (now-start)/3000);
     value = Math.max(value, Math.min(limit, value + step*.62));
-    if (!reduced) render?.(value);
-    if (done && value >= 1) {
-      if (reduced) {
+    // A cached scan can outrun the dot fetch. Start from an empty field
+    // and cap each frame's advance even if WebKit paused during decoding.
+    if (render && !still) {
+      painted = Math.min(value, painted + step*.62);
+      render(painted);
+    }
+    if (done && value >= 1 && (still || !render || painted >= 1)) {
+      if (still) {
         progress(1);
         stop();
         return;
@@ -356,7 +368,7 @@ export function opening(room, fov, reduced) {
         stop();
         return;
       }
-    } else progress(value * (reduced ? 1 : .88));
+    } else progress(value * (still ? 1 : .88));
     frame = requestAnimationFrame(tick);
   }
   frame = requestAnimationFrame(tick);
