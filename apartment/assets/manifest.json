@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 7,
   "settings": {
     "version": 2,
     "tonemapping": "none",
@@ -65,27 +65,47 @@
     "annotations": [],
     "startMode": "default"
   },
-  "sourceSHA256": "ba1d58abce194addc4c04c522412cc4651ddfcbd66004d7f89d28478761596d4",
+  "sourceSHA256": "01b123d1aee3477e02a7ae155ceedb073d30ef0b6adeb3953180587cbaf03c15",
   "counts": {
-    "full": 3385703,
+    "full": 3898686,
     "lite": 1048576
   },
   "files": {
+    "bath.bin": {
+      "bytes": 240000,
+      "sha256": "1ad48ce040005c1f71dd59d07424cf575799d32e04f77319f216e4c026325b0c"
+    },
+    "bedroom.bin": {
+      "bytes": 240000,
+      "sha256": "5b740942f6e621b2ee0fa33cff5ca7ed0a9e988049f8910e60b4cf1f2d9098fc"
+    },
+    "dining.bin": {
+      "bytes": 240000,
+      "sha256": "4833a6b8accfa5b068b14cb766c658e77fd7af59ce5125734a6dbf58a5566801"
+    },
     "full.sog": {
-      "bytes": 36293674,
-      "sha256": "1f2d37cd5d242be1ae5d331882d685bbb11a7274b0b5b4cb95fa4c27734605fb"
+      "bytes": 37246839,
+      "sha256": "841514d5a5486bb154694890019ed6d142afbaac45e3871f2573ded4d6164cf9"
+    },
+    "kitchen.bin": {
+      "bytes": 240000,
+      "sha256": "0b656aac395598e2bab9c4dab93986a879dc640a23016b517a1326594475dae8"
     },
     "lite.sog": {
-      "bytes": 9405227,
-      "sha256": "083b76e32138fd323b123e6ce86773b57d858478f2a372077fdc3b034f11dcbf"
+      "bytes": 7095629,
+      "sha256": "2266d6a85a3fb8093cefadd2af0316a4a16ea94578255047ea3db4676022592e"
+    },
+    "living.bin": {
+      "bytes": 240000,
+      "sha256": "5fce49ad4ba75e2092060f2629a8419c51c2dde214afb955b0f2f59e7d44feb3"
     },
     "surfaces.json": {
-      "bytes": 802255,
-      "sha256": "f5082ba091b16600023316dea30d7def905dcae5e6d992a2001ff3b8801d2b06"
+      "bytes": 982348,
+      "sha256": "ac2e8c5e9efcbfd14652bd4937a0505b6b3dc95208ea31c887db165ddcb5ecea"
     },
     "viewer.js": {
-      "bytes": 4089307,
-      "sha256": "ea62172a02ec0b9db0c3b3a5b6c32a4c6fea1169c946409fdb58faa7a91b45f4"
+      "bytes": 4095973,
+      "sha256": "9ef7cdcf58e86e1c697bbd1442b2d1be458e784533fc8ecd6f71331e6f8f064d"
     }
   }
 }

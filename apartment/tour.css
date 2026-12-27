@@ -21,7 +21,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 * { box-sizing: border-box }
-body { margin: 0; background: #212923; color: var(--paper); overflow: hidden; overscroll-behavior: none }
+body { margin: 0; background: #000; color: var(--paper); overflow: hidden; overscroll-behavior: none }
 [hidden], .sprites { display: none !important }
 #scene, #shade, #drag, #loader { position: fixed; inset: 0 }
 #scene, #drag, .stick, input[type=range] { touch-action: none }
@@ -101,8 +101,28 @@ h1, h2 { margin: 0 }
 .height svg { width: 16px; height: 16px }
 [data-mode=guided] .height, [data-mode=guided] .move,
 [data-mode=free] .zoom, [data-mode=free] .adjacent, [data-mode=free] .actions { display: none }
-#loader { background: radial-gradient(ellipse at 50% 80%, #38493e, #1a2420); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: var(--pad) }
-h1 img { display: block; width: min(78vw, 560px) }
+#loader { isolation: isolate; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: var(--pad) }
+#wave {
+  position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  -webkit-mask-image: radial-gradient(ellipse, #0002 0%, #000b 54%, #000 82%);
+  mask-image: radial-gradient(ellipse, #0002 0%, #000b 54%, #000 82%);
+}
+h1 img { display: block; width: min(76vw, 520px); filter: drop-shadow(0 2px 10px #000) }
+#progress {
+  height: 2px; width: clamp(126px, 24vw, 204px); margin-top: clamp(15px, 2vw, 24px);
+  background: #ffffff75; box-shadow: 0 0 4px #000; border-radius: 2px;
+}
+#progress i {
+  display: block; height: 100%; background: #18c392; border-radius: inherit;
+  transform: scaleX(0); transform-origin: left;
+}
+html:not([data-ready]) #scene { filter: grayscale(1) }
+html:not([data-ready]) #shade, [data-ready=error] :is(#progress, #wave) { display: none }
+@media (prefers-reduced-motion: no-preference) {
+  [data-opening] #loader { opacity: 0; transition: opacity .7s ease-in-out }
+  [data-opening] :is(h1, #progress) { opacity: 0; transition: opacity .36s ease-in }
+  html[data-opening] #scene { filter: grayscale(0); transition: filter .42s ease .42s }
+}
 #status, #retry { font-size: 14px; line-height: 1.6; padding-top: 18px; max-width: 350px }
 #retry a { padding: 10px 14px; border: 1px solid #fff6 }
 dialog { background: #f9f6ec; color: var(--ink); border: none; border-radius: 24px; padding: 22px; width: min(92vw, 610px); max-height: 92%; overscroll-behavior: contain }

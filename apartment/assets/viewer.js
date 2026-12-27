@@ -70655,7 +70655,7 @@ float apartmentOpacity(vec3 p,float a,vec3 c) {
     a+=strength*.73*a*max(1.0-a,0.0)*smoothstep(.025,.22,a);
     float block=0.;
     if(min(c.x,p.x)<-2.28 && max(c.x,p.x)>-2.28){
-      float d=divider(c,p,-2.28,-2.44,-1.13,-.58);
+      float d=divider(c,p,-2.28,-2.325,-1.27,-.58);
       float z=mix(c.z,p.z,(-2.28-c.x)/(p.x-c.x));
       block=max(block,d*band(z,-3.23,-.24,.12));
     }
@@ -70665,15 +70665,44 @@ float apartmentOpacity(vec3 p,float a,vec3 c) {
       block=max(block,d*band(x,-4.65,.56,.11));
     }
     if(min(c.x,p.x)<.49 && max(c.x,p.x)>.49){
-      float d=divider(c,p,.49,-.23,.68,-.69);
+      float d=divider(c,p,.49,-.221,.819,-.657);
       float z=mix(c.z,p.z,(.49-c.x)/(p.x-c.x));
       block=max(block,d*band(z,-1.43,3.84,.16));
     }
-    if(min(c.x,p.x)<2.58 && max(c.x,p.x)>2.58){
-      float d=divider(c,p,2.58,-1.40,-.28,-.67);
-      float z=mix(c.z,p.z,(2.58-c.x)/(p.x-c.x));
+    if(min(c.x,p.x)<2.709 && max(c.x,p.x)>2.709){
+      float d=divider(c,p,2.709,-1.36,-.495,-.67);
+      float z=mix(c.z,p.z,(2.709-c.x)/(p.x-c.x));
       block=max(block,d*band(z,-3.58,.4,.16));
     }
+    // Close the return up to the stove jamb from the galley side.
+    if(c.x<.42 && p.x>.47){
+      float z=mix(c.z,p.z,(.426-c.x)/(p.x-c.x));
+      block=max(block,band(z,-1.568,-.318,.027)*smoothstep(.48,.6,p.x));
+    }
+    // The stove tile cloud extends into the divider. Keep the kitchen
+    // face when seen from the kitchen, and the hall plaster from the hall.
+    if(c.x>.56 && p.x<.61){
+      float z=mix(c.z,p.z,clamp((.58-c.x)/min(-.001,p.x-c.x),0.,1.));
+      float hall=smoothstep(.57,.75,c.x)*(1.-smoothstep(.519,.577,p.x));
+      block=max(block,hall*band(z,-1.392,-.184,.038));
+    }
+    if(min(c.z,p.z)<.86 && max(c.z,p.z)>.86){
+      float x=mix(c.x,p.x,(.86-c.z)/(p.z-c.z));
+      float d=divider(c.zyx,p.zyx,.86,.587,1.58,-.68);
+      block=max(block,d*band(x,.56,4.69,.075));
+    }
+    // Opaque return at the dining window. Reject only rays through plaster.
+    if(c.x< -2.31 && p.x> -2.30){
+      float z=mix(c.z,p.z,(-2.31-c.x)/(p.x-c.x));
+      block=max(block,band(z,-3.21,-2.297,.047)*smoothstep(-2.31,-2.225,p.x));
+    }
+    // Keep the backing out of the reflected image when viewing from the hall.
+    float glass=1.532-.068*(p.y-.445)+.015*(p.z-.17);
+    if(c.x<1.54 && p.x>glass+.012 && p.x<1.77)
+      block=max(block,band(p.z,-.224,.564,.016)*band(p.y,-.55,1.447,.012));
+    // Damp the nearby towel-rail streak in the narrow hall only.
+    if(c.x>.52 && c.x<1.48 && c.z> -1.2 && c.z<.66)
+       a*=smoothstep(.096,.255,distance(p,c));
     a*=1.-block;
     return a;
 }
@@ -70772,7 +70801,9 @@ void main(void) {
         bool perimeter = cp.z < -2.68 || cp.z > 3.28 || cp.x < -4.21 || cp.x>4.24;
         bool alcove = cp.x > -2.25 && cp.x < .62 && cp.z<-.3 && cp.z> -1.31;
         bool room = cp.y<1.22 && (cp.x>-.14 || cp.x< -2.6 || cp.z>-.18 || cp.z< -2.105);
-        if((perimeter && (cp.y<1.34 || cp.z>3.51 || cp.z< -3.51 || cp.x< -4.57)) || (alcove && cp.y<1.52) || room) gl_Position.z=0.;
+        // Keep the floor under the chair from cutting through the contact shadows.
+        bool chair = cp.x> -4.06 && cp.x< -2.91 && cp.z> -1.59 && cp.z< -.38 && cp.y<1.48;
+        if(chair || (cp.x<-.49 && cp.x> -3.64 && cp.z>.285 && cp.z<2.69 && cp.y<1.464) || (perimeter && (cp.y<1.34 || cp.z>3.51 || cp.z< -3.51 || cp.x< -4.57)) || (alcove && cp.y<1.52) || room || (cp.x>1.56 && cp.x<2.57 && cp.y<1.515 && cp.z> -2.22 && cp.z<-.36)) gl_Position.z=.45*gl_Position.z-.5*gl_Position.w;
     }
  #endif
     gaussianUV = corner.uv;
@@ -112372,7 +112403,7 @@ class KeyboardMouseDevice {
     wheelSpeed = 0.06;
     mouseRotateSensitivity = 0.5;
     flyMoveAccelerationDamping = 0.992;
-    flyMoveDecelerationDamping = 0.993;
+    flyMoveDecelerationDamping = 0.9905;
     _source = new KeyboardMouseSource();
     _global = null;
     /** Running WASD/QE/arrow direction (sum of key states). */
@@ -116114,6 +116145,110 @@ async function addHybrid(app,camera,data) {
  });
  soft.cull=CULLFACE_NONE;
  soft.setParameter('surfaceAtlas',mat.emissiveMap);soft.update();
+ // Repairs and frame interiors share a depth range with the v5 foreground.
+ // The original opaque backing keeps its own depth test behind this range.
+ const vertex=`
+   attribute vec3 vertex_position;
+   attribute vec2 vertex_texCoord0;
+   uniform mat4 matrix_viewProjection;
+   varying vec3 pt;
+   varying vec2 st;
+
+   void main(){
+     pt=vertex_position*vec3(-1.,-1.,1.);
+     st=vertex_texCoord0;
+     gl_Position=matrix_viewProjection*vec4(vertex_position,1.);
+     gl_Position.z=.45*gl_Position.z-.5*gl_Position.w;
+   }`;
+ const attrs={vertex_position:SEMANTIC_POSITION,vertex_texCoord0:SEMANTIC_TEXCOORD0};
+ const extras=[];
+ // Sample one pre-rendered cube per mirror. The reflected ray intersects
+ // the room bounds before lookup so translations move the image too.
+ if(data.mirrors.length){
+   const atlas=(await material(data.reflection,false)).emissiveMap;
+   data.mirrors.forEach(({name,center,slope,skew,half,eye,lo,hi,sign,right,down},index)=>{
+     const [x,y,z]=center,[w,h]=half;
+     const corner=(a,b)=>right ? center.map((c,j)=>c+a*right[j]+b*down[j]) : [x+slope*b+skew*a,y+b,z+a];
+     const mirror=new ShaderMaterial({uniqueName:'ApartmentMirror',attributes:attrs,vertexGLSL:vertex,fragmentGLSL:`
+       uniform vec3 view_position;
+       uniform vec3 probe;
+       uniform vec3 low;
+       uniform vec3 high;
+       uniform vec3 normal;
+       uniform sampler2D atlas;
+       uniform float row;
+       varying vec3 pt;
+       varying vec2 st;
+       vec2 cube(vec3 d){
+         vec3 a=abs(d);
+         vec2 uv;
+         float face;
+         if(a.x>=max(a.y,a.z)){
+           face=d.x>0.?0.:3.;
+           uv=vec2(-sign(d.x)*d.z,d.y)/a.x;
+         }else if(a.y>a.z){
+           face=d.y>0.?1.:4.;
+           uv=vec2(d.x,-sign(d.y)*d.z)/a.y;
+         }else{
+           face=d.z>0.?2.:5.;
+           uv=vec2(sign(d.z)*d.x,d.y)/a.z;
+         }
+         uv=.5+.48284*uv;
+         return (vec2(mod(face,3.),floor(face/3.)+row)+uv)/vec2(3.,6.);
+       }
+       // Test the finite segment from the camera to each glass pixel.
+       // An opening admits rays only within the clear span and below its head.
+       bool blocked(vec3 eye,vec3 p,float at,vec2 wall,vec2 gap,float head){
+         if((eye.x-at)*(p.x-at)>=0.)return false;
+         vec2 yz=mix(eye.yz,p.yz,(at-eye.x)/(p.x-eye.x));
+         return yz.y>=wall.x && yz.y<=wall.y && (yz.x<head || yz.y<gap.x || yz.y>gap.y);
+       }
+       bool solid(vec3 e,vec3 p,vec3 a,vec3 b){
+         vec3 q=(p-e);
+         vec3 r=(a-e)/(q+1.e-6),s=(b-e)/(q+1.e-6);
+         vec3 l=min(r,s),h=max(r,s);
+         return max(.001,max(l.x,max(l.y,l.z)))<min(.999,min(h.x,min(h.y,h.z)));
+       }
+       bool hidden(vec3 e,vec3 p){
+         if(solid(e,p,vec3(2.14,.69,1.39),vec3(4.33,1.5,2.97))
+         || solid(e,p,vec3(.5,.668,1.77),vec3(.946,1.49,3.25))
+         || solid(e,p,vec3(1.72,-.5,-2.18),vec3(2.51,1.53,-1.51))
+         || solid(e,p,vec3(.022,.685,.849),vec3(.396,1.19,2.061)))return true;
+         return blocked(e,p,.605,vec2(-1.39,4.),vec2(-.105,.72),-.59)
+             || blocked(e.zyx,p.zyx,-.367,vec2(-4.8,.492),vec2(-3.826,-2.565),-.554)
+             || blocked(e.zyx,p.zyx,.87,vec2(.65,4.62),vec2(.696,1.477),-.619)
+             || blocked(e.zyx,p.zyx,-1.354,vec2(.49,2.58),vec2(.67,1.47),-.616)
+             || blocked(e,p,2.71,vec2(-3.5,.5),vec2(-1.32,-.545),-.63)
+             || blocked(e.zyx,p.zyx,-.387,vec2(1.59,2.575),vec2(0.),2.)
+             || blocked(e,p,1.61,vec2(-.39,.56),vec2(0.),2.);
+       }
+       void main(){
+         vec3 eye=view_position*vec3(-1.,-1.,1.);
+         if(hidden(eye,pt))discard;
+         vec3 inc=normalize(pt-view_position*vec3(-1.,-1.,1.));
+         vec3 n=normalize(normal);
+         if(dot(inc,n)>=0.)discard;
+         vec3 ray=reflect(inc,n);
+         vec3 hit=(mix(low,high,step(vec3(0.),ray))-pt)/(ray+vec3(1.e-6));
+         vec3 d=pt+ray*min(hit.x,min(hit.y,hit.z))-probe;
+         vec3 reflected=pow(textureLod(atlas,cube(d),.45).rgb,vec3(1./2.2));
+         vec2 e=min(st,1.-st);
+         float rim=smoothstep(0.,.018,min(e.x,e.y));
+         vec3 silver=mix(reflected*vec3(.95,.976,.985),vec3(.77,.789,.792),.095);
+         gl_FragColor=vec4(silver*mix(.69,1.,rim),1.);
+       }`});
+     mirror.setParameter('atlas',atlas);mirror.setParameter('row',index*2);
+     for(const [key,value] of Object.entries({probe:eye,low:lo,high:hi,normal:[sign,-sign*slope,-sign*skew]}))
+       mirror.setParameter(key,new Float32Array(value));
+     const points=[corner(-w,-h),corner(w,-h),corner(w,h),corner(-w,h)];
+     const plane=new Mesh(dev);
+     plane.setPositions(points.flatMap(([a,b,c])=>[-a,-b,c]));
+     plane.setUvs(0,[0,0,1,0,1,1,0,1]);
+     plane.setIndices([0,1,2,0,2,3]);plane.update();
+     mirror.cull=CULLFACE_NONE;mirror.update();
+     extras.push(attach(plane,mirror,name+' mirror'));
+   });
+ }
 
  shell.render.meshInstances[0].material=soft;
  camera.camera.clearColor=new Color(.765,.745,.705,1);
