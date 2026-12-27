@@ -1,5 +1,5 @@
 {
-  "version": 7,
+  "version": "7.3",
   "settings": {
     "version": 2,
     "tonemapping": "none",
@@ -68,64 +68,49 @@
   "sourceSHA256": "01b123d1aee3477e02a7ae155ceedb073d30ef0b6adeb3953180587cbaf03c15",
   "counts": {
     "full": 3898686,
-    "lite": 1048576
+    "lite": 1048576,
+    "plus": 2359296
   },
   "files": {
-    "bath-points.webp": {
-      "bytes": 93002,
-      "sha256": "76a90027e91724ca8448471c1fd5873cd653ef8a88a55998fc1d26f53e0d9c06"
+    "bath.dots": {
+      "bytes": 264184,
+      "sha256": "cf47456bc64fef81852c0bc29a00896cdc0b2564da81e2592a82a6ff466917f6"
     },
-    "bath.webp": {
-      "bytes": 49932,
-      "sha256": "6a42c7fca0b9ba80474521476d6cf518997a4bf4eb9862be21b4231004047525"
+    "bedroom.dots": {
+      "bytes": 358240,
+      "sha256": "fb27b7cdfd17067cb0d755b3099c2324c4cfb6d74842a75819c408bac6d8f858"
     },
-    "bedroom-points.webp": {
-      "bytes": 124898,
-      "sha256": "8ef74b1ee57b522f4859fb51c6d80d29ba7530c29a16789bfa2542482b06cde0"
-    },
-    "bedroom.webp": {
-      "bytes": 34398,
-      "sha256": "d7aee8561af1389d6377d864d00a994abf41d1d6a0c6a5ce807ee0b53fc12c2d"
-    },
-    "dining-points.webp": {
-      "bytes": 161132,
-      "sha256": "153bd006b44ed589d94209a45b1beb5f373651279be0dccd8aef71be8b221e4c"
-    },
-    "dining.webp": {
-      "bytes": 46704,
-      "sha256": "38fc6fc43306d8fc18bb1d53cf59f328b8e12198f109255fa514804f80b24d37"
+    "dining.dots": {
+      "bytes": 303472,
+      "sha256": "8734a38bf39735bef34de6613594b0775d57b1aa62aaa45208f675cb22ef9eb4"
     },
     "full.sog": {
       "bytes": 37246839,
       "sha256": "841514d5a5486bb154694890019ed6d142afbaac45e3871f2573ded4d6164cf9"
     },
-    "kitchen-points.webp": {
-      "bytes": 209148,
-      "sha256": "3258526bbd35da4854d5bf208546014c15a011dd0c4f568c138a999769e3c900"
-    },
-    "kitchen.webp": {
-      "bytes": 71926,
-      "sha256": "d21d99e7b94b387730e007a1d787d22074890ea4725edb12f846e005cacbf449"
+    "kitchen.dots": {
+      "bytes": 717288,
+      "sha256": "8fa294db74ef373e28de0b038943d1ba9473cdbc44d00a4e4c6686fba31515db"
     },
     "lite.sog": {
-      "bytes": 7095629,
-      "sha256": "2266d6a85a3fb8093cefadd2af0316a4a16ea94578255047ea3db4676022592e"
+      "bytes": 7235687,
+      "sha256": "af9facb93b72aa86b451ac48cdc2e0e328a17446d824982def0032962e7c5ce6"
     },
-    "living-points.webp": {
-      "bytes": 170012,
-      "sha256": "332e11602aff0c981c7a357834085068609e894be5df124af9fac72adbfc623a"
+    "living.dots": {
+      "bytes": 735664,
+      "sha256": "c7ca679f9aea08288c8f34a7cfa8c49d5adcc88bd06809488227f9a37c75ba91"
     },
-    "living.webp": {
-      "bytes": 119164,
-      "sha256": "69615a3801d4836a9a9702dc86afec1d2979d11244258be258f6058fb92d8fcd"
+    "plus.sog": {
+      "bytes": 19137647,
+      "sha256": "06124a3a204c7667da4c3c54e9072a250eed17a082eb23dd39d77aee79f974b4"
     },
     "surfaces.json": {
       "bytes": 982348,
       "sha256": "ac2e8c5e9efcbfd14652bd4937a0505b6b3dc95208ea31c887db165ddcb5ecea"
     },
     "viewer.js": {
-      "bytes": 4095973,
-      "sha256": "9ef7cdcf58e86e1c697bbd1442b2d1be458e784533fc8ecd6f71331e6f8f064d"
+      "bytes": 4096034,
+      "sha256": "f1827434ad346127a39e98fcbb09c36164adff5990d6b94016233b23ae982586"
     }
   }
 }

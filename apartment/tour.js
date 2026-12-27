@@ -1,99 +1,100 @@
-import { rooms, zones, zoneAt, roomAt, walk, aim, move, glide, clamp } from './navigation.mjs?v=7';
-import { makePlan } from './plan.js?v=7';
-import { opening } from './opening.js?v=7.1';
+import { chooseDetail, recordLoad } from './detail.mjs?v=7.3';
+import { rooms, zones, zoneAt, roomAt, walk, aim, move, glide, clamp, lap, neighbors } from './navigation.mjs?v=7.3';
+import { makePlan } from './plan.js?v=7.3';
+import { opening } from './opening.js?v=7.4';
 
 const $ = id => document.getElementById(id);
 const root = document.documentElement;
 const params = new URLSearchParams(location.search);
 const mobile = navigator.maxTouchPoints > 0 || matchMedia('(pointer: coarse)').matches;
-const lite = params.get('quality') === 'lite' || (params.get('quality') !== 'full' && mobile);
+const override = ['lite','plus','full'].find(q => params.get('quality') === q);
+let quality;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const degrees = 180 / Math.PI;
 let velocity = [0, 0, 0];
-const quality = root.dataset.quality = lite ? 'lite' : 'full';
-// Use the same walks on phones and laptops. Reduce Motion removes head bob.
-// The viewer's own switch allows instant room changes on either platform.
 const motion = $('motion');
 try { motion.checked = localStorage.getItem('tour.walking') !== 'off'; } catch {}
 motion.onchange = () => {
   try { localStorage.setItem('tour.walking', motion.checked ? 'on' : 'off'); } catch {}
   if (!motion.checked && journey) {
     pose = journey.at(journey.duration);
-    journey = null;
+    arrive();
     dirty = true;
   }
 };
-let stop = Math.max(0, rooms.findIndex(room => room.id === params.get('room')));
+const stop = Math.max(0, rooms.findIndex(room => room.id === params.get('room')));
 const initial = rooms[stop];
 let pose = { position: [...initial.position], ...aim(initial.position, initial.target) };
-let guided = true, auto = false, paused = false, journey, elapsed = 0, dwell = 0, dirty = true;
-let offsetYaw = 0, offsetPitch = 0, zoom = 1;
+let zone = -1, journey = null, queue = null, paused = false;
+let elapsed = 0, dwell = 0, dirty = true, offsetYaw = 0, offsetPitch = 0;
 const keys = new Set();
 const sticks = { move: [0, 0], look: [0, 0] };
-const floorPlan = makePlan(i => {
+const floorPlan = makePlan(index => {
   $('map').close();
-  setGuided(true);
-  go(i);
+  select(index);
 });
 
-// The guided loop runs leftward on the plan. Keep arrow captions, taps
-// and bracket shortcuts on the same mapping, independent of map indices.
-const steps = { previous: 1, forward: -1 };
-
 function label() {
-  const room = guided ? rooms[stop] : zones[zoneAt(pose.position)];
+  const current = zoneAt(pose.position);
+  if (zone === current) return;
+  zone = current;
+  const room = zones[zone];
   $('room').querySelector('span').textContent = room.name;
   $('room').querySelector('img').src = './type/' + room.id + '.svg';
-  for (const [id, delta] of Object.entries(steps)) {
-    const neighbor = rooms[(stop + delta + rooms.length) % rooms.length];
+  const exits = neighbors(zone);
+  ['previous','forward'].forEach((id, i) => {
+    const neighbor = rooms[exits[i]];
     $(id).querySelector('small').textContent = neighbor.name;
     $(id).setAttribute('aria-label', 'Walk to ' + neighbor.name);
+    $(id).onclick = () => select(exits[i]);
+  });
+  for (const detail of ['adaptive', 'lite', 'plus', 'full']) {
+    const link = new URL(location.href);
+    if (detail === 'adaptive') link.searchParams.delete('quality');
+    else link.searchParams.set('quality', detail);
+    link.searchParams.set('room', rooms[roomAt(pose.position)].id);
+    $(detail).href = link.href;
+    $(detail).setAttribute('aria-current', String(detail === (override || 'adaptive')));
   }
-  for (const detail of ['lite', 'full']) {
-    $(detail).href = '?quality=' + detail + '&room=' + rooms[stop].id;
-    $(detail).setAttribute('aria-current', String(detail === quality));
+  $('adaptive').title = override ? 'Choose automatically' : 'Using ' + quality;
+  document.querySelector('.quality span').textContent = override ? 'Scan detail' :
+    'Scan · ' + quality[0].toUpperCase() + quality.slice(1);
+}
+
+function playback() {
+  const running = queue && !paused;
+  $('auto').querySelector('use').setAttribute('href', running ? '#pause' : '#play');
+  $('auto').querySelector('span').textContent = running ? 'Pause tour' : paused ? 'Resume' : 'Play tour';
+}
+
+function takeOver() {
+  journey = null;
+  if (queue) {
+    queue = null;
+    paused = false;
+    playback();
   }
 }
 
-function play(enabled, pause = false) {
-  auto = enabled;
-  paused = pause;
-  $('auto').querySelector('use').setAttribute('href', enabled ? '#pause' : '#play');
-  $('auto').querySelector('span').textContent = enabled ? 'Pause tour' : pause ? 'Resume' : 'Play tour';
+function arrive() {
+  journey = null;
+  if (queue && !queue.length) takeOver();
 }
 
-function setZoom(value) {
-  zoom = clamp(value, 1, 2.5);
-  $('zoom').value = zoom;
-  $('zoom').setAttribute('aria-valuetext', Number(zoom.toFixed(2)) + '×');
-  dirty = true;
-}
-
-function go(index, playing = false) {
-  if (!playing) play(false);
-  stop = (index + rooms.length) % rooms.length;
-  journey = walk(pose.position, stop, pose.yaw, pose.pitch, reducedMotion.matches);
+function go({index, home}) {
+  journey = walk(pose.position, index, pose.yaw, pose.pitch, reducedMotion.matches, home);
   elapsed = offsetYaw = offsetPitch = dwell = 0;
   if (!motion.checked) {
     pose = journey.at(journey.duration);
-    journey = null;
+    arrive();
   }
-  label();
   dirty = true;
 }
 
-function setGuided(value) {
-  guided = value;
-  journey = null;
-  play(false);
-  root.dataset.mode = value ? 'guided' : 'free';
-  $('guide').setAttribute('aria-pressed', String(value));
-  $('free').setAttribute('aria-pressed', String(!value));
-  stop = roomAt(pose.position);
-  $('height').value = pose.position[1];
+function select(index) {
   clearInput();
-  setZoom(1);
-  label();
+  takeOver();
+  go({index});
 }
 
 function look(dx, dy) {
@@ -107,17 +108,15 @@ function look(dx, dy) {
   dirty = true;
 }
 
-$('guide').onclick = () => {
-  if (!guided) { setGuided(true); go(stop); }
-};
-$('free').onclick = () => { if (guided) setGuided(false); };
-for (const [id, delta] of Object.entries(steps)) $(id).onclick = () => go(stop + delta);
-$('recenter').onclick = () => { setZoom(1); go(stop); };
+$('recenter').onclick = () => select(roomAt(pose.position));
 $('auto').onclick = () => {
-  if (auto) return play(false, true);
-  const resume = paused;
-  play(true);
-  if (!resume && !journey) go(stop + 1, true);
+  if (queue) paused = !paused;
+  else {
+    clearInput();
+    queue = lap(pose);
+    go(queue.shift());
+  }
+  playback();
 };
 $('open-map').onclick = () => {
   clearInput();
@@ -130,7 +129,7 @@ $('map').onclick = e => {
 };
 function setHeight(value, fromKeys = false) {
   if (!fromKeys) velocity[2] = 0;
-  if (guided) return;
+  takeOver();
   const slider = $('height');
   // Keep sub-step key movement so the slider's rounding doesn't affect speed.
   const y = clamp(value, Number(slider.min), Number(slider.max));
@@ -139,17 +138,10 @@ function setHeight(value, fromKeys = false) {
   pose.position = [pose.position[0], y, pose.position[2]];
   dirty = true;
 }
+$('height').onpointerup = () => $('height').blur();
 $('height').oninput = event => setHeight(event.target.valueAsNumber);
 $('lower-eye').onclick = () => setHeight(pose.position[1] - .1);
 $('raise-eye').onclick = () => setHeight(pose.position[1] + .1);
-$('zoom').oninput = e => setZoom(Number(e.target.value));
-$('less').onclick = () => setZoom(zoom - .25);
-$('more').onclick = () => setZoom(zoom + .25);
-$('drag').addEventListener('wheel', e => {
-  if (!guided) return;
-  e.preventDefault();
-  setZoom(zoom - e.deltaY * .002);
-}, { passive: false });
 
 // A separate pointer owner for each surface allows two thumbs simultaneously.
 const releases = [];
@@ -186,24 +178,24 @@ function pointer(id, update, release = () => {}) {
 function clearInput() {
   velocity.fill(0);
   keys.clear();
+  for (const id of ['move','look']) {
+    const knob = $(id).querySelector('i');
+    knob.dataset.position = knob.style.transform = '';
+  }
   releases.forEach(release => release());
 }
 pointer('drag', (e, last) => {
-  const scale = 2.2 / (Math.min(innerHeight, innerWidth) * zoom);
+  const scale = 2.2 / (Math.min(innerHeight, innerWidth));
   look((last.clientX - e.clientX) * scale, (e.clientY - last.clientY) * scale);
 });
 for (const id of ['look', 'move']) {
-  const knob = $(id).querySelector('i');
   pointer(id, event => {
     const r = $(id).getBoundingClientRect();
     const x = event.clientX - r.left - r.width / 2, y = event.clientY - r.top - r.height / 2;
     const radius = r.width * .31, d = Math.hypot(x, y);
-    const k = Math.min(1, radius / (d || 1));
-    knob.style.transform = `translate(${x * k}px,${y * k}px)`;
     const velocity = clamp((d / radius - .09) / .91, 0, 1) ** 1.45 / (d || 1);
     sticks[id] = [x * velocity, y * velocity];
   }, () => {
-    knob.style.transform = '';
     sticks[id] = [0, 0];
   });
 }
@@ -211,8 +203,8 @@ window.addEventListener('blur', clearInput);
 document.addEventListener('visibilitychange', clearInput);
 window.addEventListener('resize', () => { clearInput(); dirty = true; });
 window.addEventListener('keydown', e => {
-  const movement = !guided && ['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE'].includes(e.code);
-  if (!guided && (e.code === 'ControlLeft' || e.code === 'ControlRight')) keys.add(e.code);
+  const movement = ['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE'].includes(e.code);
+  if (e.code === 'ControlLeft' || e.code === 'ControlRight') keys.add(e.code);
   if ($('controls').hidden || $('map').open || (e.ctrlKey && !movement) || e.altKey || e.metaKey || (e.target.type === 'range' && e.key.startsWith('Arrow'))) return;
   if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code) ||
       movement) {
@@ -220,41 +212,47 @@ window.addEventListener('keydown', e => {
     e.preventDefault();
   }
   if (e.repeat) return;
-  if (e.code === 'KeyR') {
-    if (guided) $('recenter').click();
-    else setHeight(rooms[stop].position[1]);
-  }
+  if (e.code === 'KeyR') $('recenter').click();
   if (e.code === 'KeyM') $('open-map').click();
-  if (guided && e.code === 'BracketLeft') $('previous').click();
-  if (guided && e.code === 'BracketRight') $('forward').click();
+  if (e.code === 'BracketLeft') $('previous').click();
+  if (e.code === 'BracketRight') $('forward').click();
 });
 window.addEventListener('keyup', e => keys.delete(e.code));
 
+function input(id, left, right, up, down) {
+  const x = sticks[id][0] + keys.has(right) - keys.has(left);
+  const y = sticks[id][1] + keys.has(down) - keys.has(up);
+  const norm = Math.max(1, Math.hypot(x, y));
+  const knob = $(id).querySelector('i');
+  // Knob diameter is 39% of its pad. Limit diagonal travel to the circle.
+  const translation = x || y ? 'translate(' + x * 78 / norm + '%,' + y * 78 / norm + '%)' : '';
+  if (knob.dataset.position !== translation) {
+    knob.dataset.position = translation;
+    knob.style.transform = translation;
+  }
+  return [x / norm, -y / norm];
+}
+
 function update(dt) {
+  const [right, forward] = input('move','KeyA','KeyD','KeyW','KeyS');
+  const [horizontal, vertical] = input('look','ArrowLeft','ArrowRight','ArrowUp','ArrowDown');
+  const lift = keys.has('KeyE') - keys.has('KeyQ');
+  if (right || forward || lift) takeOver();
   if (journey && !paused) {
     elapsed += dt;
     pose = journey.at(elapsed);
     pose.yaw += offsetYaw;
     pose.pitch = clamp(pose.pitch + offsetPitch, -1.32, 1.32);
-    if (elapsed >= journey.duration) journey = null;
+    if (elapsed >= journey.duration) arrive();
     dirty = true;
-  } else if (auto && (dwell += dt) >= 5) go(stop + 1, true);
-  const horizontal = sticks.look[0] + keys.has('ArrowRight') - keys.has('ArrowLeft');
-  const vertical = -sticks.look[1] + keys.has('ArrowUp') - keys.has('ArrowDown');
-  if (horizontal || vertical) look(horizontal * dt * 1.8 / zoom, vertical * dt * 1.35 / zoom);
-  if (guided) return;
-  const lift = keys.has('KeyE') - keys.has('KeyQ');
-  const right = sticks.move[0] + keys.has('KeyD') - keys.has('KeyA');
-  const forward = -sticks.move[1] + keys.has('KeyW') - keys.has('KeyS');
+  } else if (queue && !paused && (dwell += dt) >= 1.6) go(queue.shift());
+  if (horizontal || vertical) look(horizontal * dt * 1.8, vertical * dt * 1.35);
+  if (journey || queue) return;
   const slow = keys.has('ControlLeft') || keys.has('ControlRight');
   velocity = glide(velocity, right, forward, lift, dt, slow);
   if (velocity[2]) setHeight(pose.position[1] + velocity[2] * dt, true);
   if (velocity[0] || velocity[1]) {
-    journey = null;
-    const before = zoneAt(pose.position);
     pose.position = move(pose.position, pose.yaw, velocity[0] * dt, velocity[1] * dt);
-    const here = roomAt(pose.position);
-    if (here !== stop || before !== zoneAt(pose.position)) { stop = here; label(); }
     dirty = true;
   }
 }
@@ -268,7 +266,9 @@ function draw({ camera, app }) {
   camera.setPosition(...pose.position);
   camera.setEulerAngles(pose.pitch * degrees, -pose.yaw * degrees, 0);
   camera.camera.horizontalFov = false;
-  camera.camera.fov = 2 * degrees * Math.atan(Math.tan(fov / (2 * degrees)) / zoom);
+  camera.camera.fov = fov;
+  label();
+  $('height').value = pose.position[1];
   camera.camera.nearClip = .015;
   camera.camera.farClip = 80;
   app.renderNextFrame = true;
@@ -288,7 +288,7 @@ function fail(text) {
 }
 
 async function get(file) {
-  const response = await fetch('./assets/' + file + (file === 'manifest.json' ? '?v=7.1' : '?v=7'));
+  const response = await fetch('./assets/' + file + '?v=7.3');
   if (!response.ok || response.headers.get('content-type')?.includes('text/html')) throw Error('Missing ' + file);
   return response;
 }
@@ -298,11 +298,18 @@ async function start() {
   if (!window.WebGL2RenderingContext || !window.DecompressionStream) {
     return fail('Please use a browser with WebGL 2 and gzip decompression support.');
   }
-  const manifest = await (await get('manifest.json')).json();
-  intro.progress(.23);
-  const file = quality + '.sog';
-  const [{createViewer, addHybrid}, surfaces, scan] = await Promise.all([
-    import('./assets/viewer.js?v=7'), get('surfaces.json').then(r => r.json()), get(file)
+  const started = performance.now();
+  const resources = Promise.all([
+    get('manifest.json').then(r => r.json()), get('surfaces.json').then(r => r.json())
+  ]);
+  const [{createViewer, addHybrid}, [manifest, surfaces, scan, file]] = await Promise.all([
+    import('./assets/viewer.js?v=7.3'),
+    resources.then(async ([manifest, surfaces]) => {
+      intro.progress(.23);
+      quality = root.dataset.quality = override || chooseDetail(mobile, manifest.files, started, performance.now());
+      const file = quality + '.sog';
+      return [manifest, surfaces, await get(file), file];
+    })
   ]);
   intro.progress(.32);
   const settings = manifest.settings;
@@ -328,7 +335,6 @@ async function start() {
   ]);
   events.off('progress:changed', downloaded);
   if (lost || root.dataset.ready === 'error') return;
-  label();
   draw(viewer);
   // Only start the color dissolve once this exact camera has rendered.
   await new Promise(resolve => app.once('postrender', resolve));
@@ -352,6 +358,7 @@ async function start() {
   $('loader').hidden = true;
   $('controls').hidden = false;
   root.dataset.ready = 'true';
+  if (quality !== 'lite') recordLoad(file);
 }
 
 const timeout = setTimeout(() => fail('The room is taking longer than expected. Check your connection or try the lighter scan.'), 90000);

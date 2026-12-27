@@ -46,10 +46,7 @@ svg { width: 21px; height: 21px; stroke: currentColor; fill: none; stroke-width:
 .circle { width: 46px; height: 46px; border-radius: 50% }
 html:not([data-ready]) .home { display: none }
 .home { position: fixed; top: var(--top); left: var(--left); z-index: 2 }
-.modes { position: fixed; top: var(--top); left: 50%; transform: translateX(-50%); display: flex; padding: 4px; border-radius: 40px }
-.modes button, #auto { gap: 8px; padding: 0 18px; height: 39px; white-space: nowrap; font-size: 13px }
-.modes svg { width: 18px }
-.modes [aria-pressed=true] { color: var(--ink); background: var(--paper); box-shadow: 0 2px 8px #1515101a }
+#auto { gap: 8px; padding: 0 18px; height: 39px; white-space: nowrap; font-size: 13px }
 .mini {
   position: fixed; top: var(--top); right: var(--right); width: clamp(148px, 14vw, 198px);
   border-radius: 20px; padding: 15px; background: #2027229e;
@@ -91,34 +88,19 @@ h1, h2 { margin: 0 }
 .adjacent .circle { display: grid; place-items: center; width: var(--arrow-size); height: var(--arrow-size) }
 .adjacent small { font-size: 11px; font-weight: 550; white-space: nowrap; text-shadow: 0 1px 4px #111, 0 1px 10px #111 }
 #room { width: clamp(170px, 16vw, 222px) }
-[data-mode=guided] #room { align-self: flex-start; display: flex; height: var(--arrow-size) }
+#room { align-self: flex-start; display: flex; height: var(--arrow-size) }
 #room img { display: block; margin: auto; height: clamp(23px, 2.05vw, 29px); max-width: 100%; object-fit: contain; filter: drop-shadow(0 1px 4px #19150eab) }
-.actions { gap: 7px }
+.actions { gap: 8px; position: fixed; top: var(--top); left: 50%; transform: translateX(-50%) }
 #auto { font-size: 12px; height: 40px }
 .actions svg { width: 15px }
 #recenter { width: 40px; height: 40px }
 #recenter svg { width: 17px }
 .height svg { width: 16px; height: 16px }
-[data-mode=guided] .height, [data-mode=guided] .move,
-[data-mode=free] .zoom, [data-mode=free] .adjacent, [data-mode=free] .actions { display: none }
 #loader { isolation: isolate; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: var(--pad) }
-#wave {
-  position: absolute; inset: 0; overflow: hidden; pointer-events: none;
-  --radius: 100%;
-}
-#wave img {
-  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
-  width: var(--width); height: var(--height);
-}
-#wave::after {
-  content: ''; position: absolute; inset: 0;
-  background:
-    radial-gradient(ellipse min(68vw, 510px) min(23vh, 180px), #000f, #000e 35%, transparent 100%),
-    radial-gradient(ellipse, #0004 35%, #000a 105%),
-    radial-gradient(circle, transparent var(--radius), #000 calc(var(--radius) + 35%));
-}
+#wave { position: absolute; inset: 0; overflow: hidden; pointer-events: none }
+#wave canvas { position: absolute; inset: 0 }
 #loader > :not(#wave) { position: relative }
-h1 img { display: block; width: min(76vw, 520px); filter: drop-shadow(0 2px 10px #000) }
+h1 img { display: block; width: min(76vw, 520px); filter: drop-shadow(0 1px 3px #000) }
 #progress {
   height: 2px; width: clamp(126px, 24vw, 204px); margin-top: clamp(15px, 2vw, 24px);
   background: #ffffffad; box-shadow: 0 0 4px #000; border-radius: 2px;
@@ -127,12 +109,12 @@ h1 img { display: block; width: min(76vw, 520px); filter: drop-shadow(0 2px 10px
   display: block; height: 100%; background: #366947; border-radius: inherit;
   transform: scaleX(0); transform-origin: left;
 }
-html:not([data-ready]) #scene { filter: grayscale(1) }
-html:not([data-ready]) #shade, [data-ready=error] :is(#progress, #wave) { display: none }
+html:not([data-ready]):not([data-opening]) #shade, [data-ready=error] :is(#progress, #wave) { display: none }
 @media (prefers-reduced-motion: no-preference) {
-  [data-opening] #loader { opacity: 0; transition: opacity .7s ease-in-out }
-  [data-opening] :is(h1, #progress) { opacity: 0; transition: opacity .36s ease-in }
-  html[data-opening] #scene { filter: grayscale(0); transition: filter .42s ease .42s }
+  [data-opening] #shade { display: block }
+  [data-ready=true] #controls { animation: controls-in .38s ease-out both }
+  @keyframes controls-in { from { opacity: 0 } to { opacity: 1 } }
+  [data-opening] :is(h1, #progress) { opacity: 0; transition: opacity .42s ease .79s }
 }
 #status, #retry { font-size: 14px; line-height: 1.6; padding-top: 18px; max-width: 350px }
 #retry a { padding: 10px 14px; border: 1px solid #fff6 }
@@ -154,13 +136,12 @@ dialog::backdrop { background: #101b19a6; -webkit-backdrop-filter: blur(6px); ba
 .motion { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; cursor: pointer }
 #motion { accent-color: var(--ink); width: 20px; height: 20px; margin: 0 8px }
 .quality span { margin-right: auto }
-.quality a { min-width: 68px; padding: 11px 12px }
+.quality a { min-width: 0; padding: 11px clamp(6px, 2vw, 14px) }
 @media (hover:hover) {
   button.glass:hover, a.glass:hover, .adjacent:hover .circle { background: #17241ddd }
   #rooms button:hover:not([aria-current=true]), .quality a:hover:not([aria-current=true]) { background: #17241d16 }
 }
 @media (max-width: 850px), (max-height: 520px) {
-  .modes { left: calc(var(--left) + 56px); transform: none }
   .mini { width: 128px; padding: 12px; border-radius: 15px }
   .slider input[type=range] { width: 76px }
   .adjacent { flex-basis: 84px }
@@ -168,35 +149,30 @@ dialog::backdrop { background: #101b19a6; -webkit-backdrop-filter: blur(6px); ba
 }
 @media (max-width: 720px) and (orientation: portrait) {
   :root { --pad: 14px; --stick: clamp(78px, 22vw, 94px) }
-  .modes { padding: 3px; left: calc(var(--left) + 51px) }
-  .modes button { font-size: 12px; padding: 0 9px; gap: 5px; height: 36px }
-  .modes svg { width: 15px }
   .home { width: 44px; height: 44px }
   .mini { width: 98px; padding: 10px; border-radius: 14px }
   .expand { width: 21px; height: 21px; padding: 4px }
   #shade { background: linear-gradient(#1016114d, transparent 21%, transparent 63%, #11181499) }
   .dock { align-items: center; grid-template-columns: auto 1fr auto; row-gap: 8px }
-  [data-mode=guided] .destination { display: contents }
-  [data-mode=guided] .step { grid-column: 1 / -1; grid-row: 1; justify-content: space-between; max-width: 400px; width: 100%; justify-self: center }
-  .left-pad, .actions, .right-pad { grid-row: 2 }
+  .destination { display: contents }
+  .step { grid-column: 1 / -1; grid-row: 1; justify-content: space-between; max-width: 400px; width: 100%; justify-self: center }
+  .left-pad, .height, .right-pad { grid-row: 2 }
   .left-pad { grid-column: 1 }
-  .actions { grid-column: 2 }
+  .height { grid-column: 2; justify-self: center }
   .right-pad { grid-column: 3 }
-  [data-mode=free] .destination { grid-area: 2 / 2; min-width: 0; gap: 8px }
   #room { width: min(40vw, 175px) }
   #room img { height: min(5.4vw, 22px) }
-  [data-mode=free] #room { width: min(38vw, 168px) }
   .adjacent { flex-basis: min(23vw, 88px) }
   .adjacent small { font-size: clamp(9px, 2.65vw, 11px) }
   .step { --arrow-size: 36px }
   .adjacent svg { width: 17px }
-  .actions { gap: 5px }
+  .actions { gap: 6px; left: calc(50% - 14px) }
   #auto { width: 42px; height: 42px; padding: 0; gap: 0 }
   #auto span { position: absolute; clip-path: inset(50%) }
   .slider { height: 43px }
   .slider button { width: 30px }
   .slider input[type=range] { width: min(19vw, 106px) }
-  .height input[type=range] { width: min(22vw, 108px) }
+  .height input[type=range] { width: clamp(45px, 100vw - 255px, 108px) }
   dialog { padding: 16px }
   .map-grid { grid-template-columns: 1fr; gap: 12px }
   #large-plan { width: min(100%, 340px); margin: auto }
@@ -205,7 +181,6 @@ dialog::backdrop { background: #101b19a6; -webkit-backdrop-filter: blur(6px); ba
 }
 @media (max-width: 374px) {
   :root { --pad: 10px; --stick: 75px }
-  .modes svg { display: none }
   .mini { width: 80px }
   .slider input[type=range] { width: 56px }
   #rooms button { padding: 0 7px; font-size: 11px }
@@ -226,4 +201,17 @@ dialog::backdrop { background: #101b19a6; -webkit-backdrop-filter: blur(6px); ba
   #room { width: 130px }
   #room img { height: 18px }
   .slider input[type=range] { width: 46px }
+}
+@media (max-width: 410px) {
+  .quality { font-size: 12px }
+  .quality a { padding: 11px 6px }
+}
+@media (max-width: 352px) {
+  .quality { flex-wrap: wrap }
+  .quality span { flex-basis: 100% }
+}
+@media (max-width: 720px) and (orientation: portrait) and (max-height: 810px) {
+  #large-plan { width: min(100%, 34vh) }
+  #instructions { font-size: 12px; line-height: 1.4 }
+  .map-grid { margin: 9px 0; gap: 8px }
 }
