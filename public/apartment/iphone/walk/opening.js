@@ -1,5 +1,5 @@
 // The first 192 bytes are the entry camera's 64 RGB swatches.
-// Color is sampled from the scan. The sand alternative uses only luminance.
+// Color is sampled from the scan. Orbit Sand starts with luminance and recovers the captured hues during infill.
 export function decode(buffer, stride = 1) {
   const bytes = new Uint8Array(buffer, 0, 192);
   const palette = Array.from({length:64}, (_, i) => {
@@ -21,9 +21,16 @@ export function decode(buffer, stride = 1) {
     const tone = luma/17;
     const sand = [245, 216, 169];
     const wash = strength => 'rgb(' + sand.map(c => Math.round(c*strength)).join(',') + ')';
+    const ramp = Array.from({length:16}, (_,j) => {
+      const sample = sand.map((c,k) => {
+        const initial = c * (.09 + .68*luma/255);
+        return Math.round(initial + (color[k]-initial)*j/15);
+      });
+      return 'rgb(' + sample.join(',') + ')';
+    });
     return {
-      natural: {tone, ink:'rgba(' + color.join(',') + ',.83)', glow:'rgb(' + glow.join(',') + ')'},
-      sand: {tone, ink:wash(.09 + .68*luma/255), glow:wash(.47 + .53*luma/255)}
+      natural: {tone, ramp:Array(16).fill(ramp[15]), ink:'rgba(' + color.join(',') + ',.83)', glow:'rgb(' + glow.join(',') + ')'},
+      sand: {tone, ramp, ink:wash(.09 + .68*luma/255), glow:wash(.47 + .53*luma/255)}
     };
   });
   const data = new Uint32Array(buffer, bytes.length);
@@ -47,6 +54,10 @@ export function field(host, {records,palette: colors}, fov, style) {
     ctx.canvas.height = Math.round(height * scale);
     ctx.scale(scale, scale);
   }
+  // The black base travels with the ink, so individual points can
+  // reveal the camera beneath without leaking geometry during the orbit.
+  ink.fillStyle = '#000';
+  ink.fillRect(0,0,width,height);
   const focal = height / (2 * Math.tan(fov() * Math.PI / 360));
   const size = Math.max(.85, focal / 450);
   const radius = Math.hypot(width, height) / 2;
@@ -75,7 +86,7 @@ export function field(host, {records,palette: colors}, fov, style) {
     bins[Math.min(639, Math.floor(time * 640))].push(x, y, index, jitter);
   }
   let last = 0;
-  return progress => {
+  const paint = progress => {
     const next = Math.floor(progress * bins.length);
     if (next === last) return;
     for (; last < next; last++) {
@@ -141,14 +152,136 @@ export function field(host, {records,palette: colors}, fov, style) {
       }
     }
   };
+  let fill, reveal;
+  paint.finish = (density, visibility) => {
+    fill ??= infill(records, palette, focal, width, height, size, ink);
+    fill(density);
+    if (visibility > 0) {
+      reveal ??= uncover(ink,width,height);
+      reveal(visibility);
+    }
+  };
+  return paint;
+}
+
+function shuffled(total) {
+  // A deterministic shuffle visits every tile exactly once, even on resize.
+  const order = new Uint32Array(total);
+  let seed = 731;
+  for (let i=0; i<total; i++) {
+    seed = (Math.imul(1664525,seed) + 1013904223) >>> 0;
+    const j = Math.floor(seed / 4294967296 * (i+1));
+    order[i] = order[j];
+    order[j] = i;
+  }
+  return order;
+}
+
+// Draw short spans only between observed neighbors. The coarse depth and
+// luminance gates keep foreground silhouettes from bleeding into the walls.
+function infill(records, palette, focal, width, height, size, ink) {
+  // Shuffle the camera-sorted records and overlap two offset grids so
+  // neither scan lines nor cell edges get traced into the upholstery.
+  const cell = Math.max(8, size * 7);
+  const columns = Math.ceil(width/cell)+1;
+  const prior = new Uint32Array(2*columns*(Math.ceil(height/cell)+1));
+  const spans = Array.from({length:128}, () => []);
+  const factor = focal / 1024;
+  for (const n of shuffled(records.length)) {
+    const code = records[n];
+    const u = code & 4095, v = (code >>> 12) & 2047;
+    const x = (u-2048)*factor + width/2, y = (v-1024)*factor + height/2;
+    if (x<0 || x>=width || y<0 || y>=height) continue;
+    const tile = 2*(Math.floor(y/cell)*columns + Math.floor(x/cell));
+    const shifted = 2*(Math.floor(y/cell+.5)*columns + Math.floor(x/cell+.5))+1;
+    const hash = Math.imul(code ^ (code>>>14), 0x45d9f3b) >>> 0;
+    const first = hash & 1 ? prior[tile] : prior[shifted];
+    const second = hash & 1 ? prior[shifted] : prior[tile];
+    prior[tile] = prior[shifted] = code;
+    const a = (code>>>23)&63;
+    for (let k=0; k<2; k++) {
+      const other = k ? second : first;
+      if (!other || Math.abs((code>>>29)-(other>>>29)) > 1) continue;
+      const b = (other>>>23)&63;
+      if (Math.abs(palette[a].tone - palette[b].tone) > 4) continue;
+      const dx = ((other&4095)-u)*factor, dy = (((other>>>12)&2047)-v)*factor;
+      const distance = dx*dx + dy*dy;
+      if (distance < .25*size*size || distance > cell*cell) continue;
+      spans[hash>>>25].push(x,y,dx,dy,a,b,(hash>>>8&255)/255);
+      break;
+    }
+  }
+
+  // Three interleaved passes grow a denser surface. Sample near each end
+  // first, then bridge the remaining gap as the captured colors return.
+  const passes = [.22, .78, .5];
+  const count = spans.length * passes.length;
+  let cursor = 0;
+  return value => {
+    const end = Math.floor(value * count);
+    if (cursor === end) return;
+    for (; cursor < end; cursor++) {
+      const pass = Math.floor(cursor / spans.length);
+      const batch = spans[(cursor + pass*43) % spans.length];
+      const diameter = size * (1.02 + pass*.22);
+      const mix = Math.min(1, cursor / count * 1.25);
+      const shade = Math.round(mix*15);
+      ink.globalAlpha = .78;
+      for (let i=0; i<batch.length; i+=7) {
+        const jitter = batch[i+6];
+        const t = passes[pass] + .18*(jitter-.5);
+        const s = diameter * (.8+.4*jitter);
+        const x = batch[i] + t*batch[i+2], y = batch[i+1] + t*batch[i+3];
+        const index = batch[i + (t < .5 ? 4 : 5)];
+        ink.fillStyle = palette[index].ramp[shade];
+        ink.fillRect(x-s/2, y-s/2, s, s);
+      }
+    }
+    ink.globalAlpha = 1;
+  };
+}
+
+// Puncture the accumulated field to expose the exact live frame under it.
+// A jittered lattice covers the sparse ceiling and window as well as objects.
+// Each point is drawn once, without a framebuffer readback or a second scan.
+function uncover(ink, width, height) {
+  const pitch = Math.max(1.45, Math.sqrt(width*height / 215000));
+  const cols = Math.ceil(width / pitch);
+  const total = cols * Math.ceil(height / pitch);
+  const order = shuffled(total);
+  let cursor = 0;
+  return value => {
+    ink.globalCompositeOperation = 'destination-out';
+    ink.fillStyle = '#000';
+    const end = Math.floor(value * total);
+    for (; cursor < end; cursor++) {
+      const i = order[cursor];
+      const hash = Math.imul(i ^ (i>>>9), 0x9e3779b1) >>> 0;
+      const x = (i%cols + .3 + .4*(hash&255)/256)*pitch;
+      const y = (Math.floor(i/cols) + .3 + .4*((hash>>>8)&255)/256)*pitch;
+      const s = pitch * (.96 + .26*cursor/total);
+      ink.globalAlpha = .72 + .21*cursor/total;
+      ink.fillRect(x-s/2,y-s/2,s,s);
+    }
+    ink.globalAlpha = 1;
+    ink.globalCompositeOperation = 'source-over';
+  };
+}
+
+function smooth(value) {
+  const t = Math.min(1,Math.max(0,value));
+  return t*t*(3-2*t);
 }
 
 export function opening(room, fov, reduced) {
   const host = document.getElementById('wave');
+  const scene = document.getElementById('scene');
+  const loader = document.getElementById('loader');
+  let elapsed = 0, settling = false;
   const meter = document.getElementById('progress');
   const line = meter.querySelector('i');
   const requested = new URLSearchParams(location.search).get('opening');
-  const style = ['etch','orbit','sand'].includes(requested) ? requested : 'radial';
+  const style = ['radial','etch','orbit'].includes(requested) ? requested : 'sand';
   const request = new AbortController();
   let render, records, frame, done, closed = false, value = 0, goal = .14;
   let start = performance.now(), previous = start;
@@ -164,7 +297,7 @@ export function opening(room, fov, reduced) {
       if (!r.ok) throw Error('No dot preview');
       return r.arrayBuffer();
     }).then(buffer => {
-      if (closed) return;
+      if (closed || settling) return;
       records = decode(buffer);
       resize();
       // Leave time for a visible build even if the point file arrived late.
@@ -173,6 +306,9 @@ export function opening(room, fov, reduced) {
 
   function stop() {
     closed = true;
+    scene.style.removeProperty('filter');
+    loader.style.removeProperty('opacity');
+    loader.style.removeProperty('background');
     cancelAnimationFrame(frame);
     request.abort();
     window.removeEventListener('resize',resize);
@@ -180,19 +316,48 @@ export function opening(room, fov, reduced) {
     render = records = null;
     done?.();
   }
+  function progress(fraction) {
+    line.style.transform = 'scaleX(' + fraction + ')';
+    meter.setAttribute('aria-valuenow', Math.floor(100*fraction));
+  }
   function tick(now) {
-    const step = Math.max(0, Math.min(.1, (now-previous)/1000));
+    const step = Math.max(0, Math.min(.08, (now-previous)/1000));
     previous = now;
     const limit = Math.min(goal, (now-start)/3000);
     value = Math.max(value, Math.min(limit, value + step*.62));
-    line.style.transform = 'scaleX(' + value + ')';
-    meter.setAttribute('aria-valuenow', Math.floor(100*value));
     if (!reduced) render?.(value);
     if (done && value >= 1) {
-      document.documentElement.dataset.opening = style;
-      if (reduced) stop();
-      else setTimeout(stop, 850);
-    } else frame = requestAnimationFrame(tick);
+      if (reduced) {
+        progress(1);
+        stop();
+        return;
+      }
+      if (!settling) {
+        settling = true;
+        document.documentElement.dataset.opening = style;
+        // With no preview, retain the loader's opaque fallback until fade.
+        if (render) loader.style.background = 'transparent';
+      } else elapsed += step;
+      const density = smooth(elapsed / .82);
+      // Let live pixels resolve the gaps between sampled centers.
+      // Warm the underlying whites during the dissolve so sparse areas
+      // (cushions, glass, painted walls) don't pass through a flat gray.
+      const reveal = smooth((elapsed - .65) / 1.13);
+      const coverage = smooth((elapsed - .32) / 1.46);
+      if (style === 'sand' && render) {
+        const warmth = 1 - smooth((elapsed - .66) / 1.12);
+        scene.style.filter = 'brightness(' + (1-.32*warmth) + ') sepia(' + .8*warmth +
+          ') saturate(' + (1+.48*warmth) + ')';
+      }
+      render?.finish(density, coverage);
+      progress(.88 + .12*density);
+      loader.style.opacity = 1 - reveal;
+      if (reveal >= 1) {
+        stop();
+        return;
+      }
+    } else progress(value * (reduced ? 1 : .88));
+    frame = requestAnimationFrame(tick);
   }
   frame = requestAnimationFrame(tick);
   return {
