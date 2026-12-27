@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en" style="background:#000" data-version="7.5">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="robots" content="noindex,nofollow">
+  <title>1045 sixth str</title>
+  <script>
+    // Pages adds a slash for directory indexes. Keep the short share URL.
+    const tour = new URL(location.href);
+    tour.pathname = '/1045sixth';
+    tour.searchParams.delete('v');
+    if (tour.href !== location.href) history.replaceState(null, '', tour);
+  </script>
+  <link rel="preload" as="image" href="/apartment/type/title.svg?v=7.3">
+  <link rel="preload" as="font" href="/apartment/type/RobotoMono.ttf" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="/apartment/tour.css?v=7.5">
+</head>
+<body>
+  <svg aria-hidden="true" class="sprites" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
+    <symbol id="prev" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+    <symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M14 4h6v6m0-6-7 7m-3 9H4v-6m0 6 7-7"/></symbol>
+    <symbol id="lower" viewBox="0 0 24 24"><path d="M12 4v14m-5-5 5 5 5-5M5 22h14"/></symbol>
+    <symbol id="raise" viewBox="0 0 24 24"><path d="M12 18V4m-5 5 5-5 5 5M5 22h14"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="m7 4 13 8-13 8z"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14M16 5v14"/></symbol>
+    <symbol id="reset" viewBox="0 0 24 24"><path d="M4 5v6h6M4 11a8 8 0 1 1 2 7"/></symbol>
+    <symbol id="pad" viewBox="0 0 100 100"><circle cx="50" cy="50" r="33" stroke-dasharray="1 5.48" opacity=".5"/><path d="m46 10 4-3 4 3M46 90l4 3 4-3M10 46l-3 4 3 4m80-8 3 4-3 4"/></symbol>
+  </svg>
+
+  <main id="scene" aria-label="Apartment in 3D"></main>
+  <div id="shade"></div>
+  <a class="glass circle home" href="/" aria-label="Back to homepage"><svg><use href="#back"/></svg></a>
+  <div id="loader">
+    <div id="wave" aria-hidden="true"></div>
+    <h1><span class="sr-only">1045 sixth str</span><img src="/apartment/type/title.svg?v=7.3" alt=""></h1>
+    <div id="progress" role="progressbar" aria-label="Loading apartment" aria-valuenow="0"><i></i></div>
+    <div id="status" role="status" hidden></div>
+    <div id="retry" hidden><a href="">Try again</a> <a href="?quality=lite">Load lighter scan</a></div>
+    <noscript>Enable JavaScript to open the tour.</noscript>
+  </div>
+  <div id="controls" hidden>
+    <div id="drag" aria-hidden="true"></div>
+    <div id="glint" aria-hidden="true" hidden></div>
+    <div class="actions" role="group" aria-label="Tour playback">
+      <button class="glass" id="auto"><svg><use href="#play"/></svg><span>Play tour</span></button>
+      <button class="glass circle" id="recenter" aria-label="Reset room view" title="Reset room view"><svg><use href="#reset"/></svg></button>
+    </div>
+    <button class="mini glass" id="open-map" aria-label="Open floor plan and tour settings" aria-haspopup="dialog">
+      <span id="small-plan"></span>
+      <svg class="expand"><use href="#expand"/></svg>
+    </button>
+    <div class="dock">
+      <div class="left-pad">
+        <div class="move stick-wrap">
+          <div class="glass stick" id="move" aria-hidden="true"><svg><use href="#pad"/></svg><i></i></div>
+        </div>
+      </div>
+      <div class="destination">
+        <div class="step">
+          <button class="adjacent" id="previous">
+            <span class="glass circle"><svg><use href="#prev"/></svg></span><small></small>
+          </button>
+          <h2 id="room" aria-live="polite" aria-atomic="true">
+            <span class="sr-only"></span><img alt="">
+          </h2>
+          <button class="adjacent" id="forward">
+            <span class="glass circle"><svg><use href="#next"/></svg></span><small></small>
+          </button>
+        </div>
+        <div class="glass slider height">
+          <button id="lower-eye" aria-label="Lower camera"><svg><use href="#lower"/></svg></button>
+          <input type="range" min="-.72" max=".5" step=".005" value="0" id="height" aria-label="Camera height">
+          <button id="raise-eye" aria-label="Raise camera"><svg><use href="#raise"/></svg></button>
+        </div>
+      </div>
+      <div class="right-pad stick-wrap">
+        <div class="glass stick" id="look" aria-hidden="true"><svg><use href="#pad"/></svg><i></i></div>
+      </div>
+    </div>
+  </div>
+  <dialog id="map">
+    <div class="map-head"><h2>Floor plan</h2><button class="circle" aria-label="Close floor plan"><svg><use href="#close"/></svg></button></div>
+    <div class="map-grid">
+      <div id="large-plan"></div>
+      <nav aria-label="Walk to a room" id="rooms"></nav>
+    </div>
+    <p id="instructions">Tap or click a spot to walk closer and look at it. Choose a room here or use the room arrows. Play takes one lap from here. Reset returns to the current room’s starting view. Move with the left stick or WASD to take over. Drag, use the right stick or press the arrow keys to look around. Adjust height with the slider or Q and E.</p>
+    <label class="motion" for="motion">Walking animation<input type="checkbox" id="motion" checked></label>
+    <div class="quality"><span>Scan detail</span><a id="adaptive" href="?">Auto</a><a id="lite" href="?quality=lite">Lite</a><a id="plus" href="?quality=plus">Plus</a><a id="full" href="?quality=full">Full</a></div>
+  </dialog>
+  <script type="module" src="/apartment/tour.js?v=7.5-route"></script>
+</body>
+</html>
