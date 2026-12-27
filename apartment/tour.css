@@ -215,3 +215,35 @@ dialog::backdrop { background: #101b19a6; -webkit-backdrop-filter: blur(6px); ba
   #instructions { font-size: 12px; line-height: 1.4 }
   .map-grid { margin: 9px 0; gap: 8px }
 }
+
+/* Anchor the light to the picked point as the camera moves. */
+#glint {
+  position: fixed; top: 0; left: 0; width: 0; height: 0; pointer-events: none;
+  animation: glint-fade .74s ease-out both;
+}
+#glint::before, #glint::after {
+  content: ""; position: absolute; border-radius: 50%;
+}
+#glint::before {
+  width: 5px; height: 5px; left: -2.5px; top: -2.5px; background: white;
+  box-shadow: 0 0 2px 1px #fffa, 0 0 7px 3px #fff6, 0 1px 3px #31251b66;
+}
+#glint::after {
+  width: var(--span); height: 1px; left: calc(var(--span) / -2); top: -.5px;
+  background: linear-gradient(90deg, transparent, #fffc 38%, white 50%, #fffc 62%, transparent);
+  filter: drop-shadow(0 0 3px white);
+  animation: streak .65s cubic-bezier(.2,.7,.25,1) both;
+}
+@keyframes glint-fade {
+  0% { opacity: .65 }
+  12%, 38% { opacity: 1 }
+  100% { opacity: 0 }
+}
+@keyframes streak {
+  0% { transform: translateX(-30%) scaleX(.12); opacity: 0 }
+  36% { transform: scaleX(1); opacity: .85 }
+  100% { transform: translateX(40%) scaleX(.3); opacity: 0 }
+}
+@media (prefers-reduced-motion: reduce) {
+  #glint::after { display: none }
+}

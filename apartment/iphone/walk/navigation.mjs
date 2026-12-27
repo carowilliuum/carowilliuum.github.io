@@ -124,8 +124,26 @@ function visible(a, b) {
   return reach >= 1;
 }
 
-function route(from, to) {
-  const nodes = [from, to, ...portals];
+// A shortest path inside a union of rectangles can only need to turn at
+// an inward corner. Keep the curated portal paths for the original tour.
+function inwardCorners() {
+  const xs = new Set(clearances.flatMap(([l,r]) => [l,r]));
+  const zs = new Set(clearances.flatMap(([,,b,t]) => [b,t]));
+  const corners = [];
+  for (const x of xs) for (const z of zs) {
+    let occupied = 0;
+    for (const dx of [-.0001,.0001]) for (const dz of [-.0001,.0001]) {
+      if (walkable([x+dx,0,z+dz])) occupied++;
+    }
+    if (occupied === 3) corners.push([x,0,z]);
+  }
+  return corners;
+}
+let corners;
+
+function route(from, to, nodesBetween = portals) {
+  if (visible(from,to)) return [from,to];
+  const nodes = [from, to, ...nodesBetween];
   const costs = nodes.map(() => Infinity), prev = [], visited = new Set();
   costs[0] = 0;
   while (!visited.has(1)) {
@@ -150,7 +168,7 @@ function route(from, to) {
 
 export function walk(from, destination, yaw, pitch, steady = false, home = null) {
   const { position: to, target } = home ?? rooms[destination];
-  const path = route(from, to);
+  const path = home?.focus ? route(from, to, corners ??= inwardCorners()) : route(from, to);
   const track = [from];
   for (let i = 1; i < path.length - 1; i++) {
     const a = path[i - 1], c = path[i], b = path[i + 1];
@@ -184,7 +202,8 @@ export function walk(from, destination, yaw, pitch, steady = false, home = null)
     const dt = Math.max((s - prev) / 1.15, Math.abs(angle) / 1.7, .16);
     keys.push([time + dt, s, heading + angle]);
   }
-  if (length > 2.15) {
+  const direct = home?.focus && path.length === 2;
+  if (!direct && length > 2.15) {
     for (let s = .48; s < length - .5; s += .46) {
       key(s, aim(sample(s - .46), sample(s + .65)).yaw);
     }
@@ -217,9 +236,39 @@ export function walk(from, destination, yaw, pitch, steady = false, home = null)
       const position = sample(s).slice();
       position[1] = mix(from[1], to[1], ease(t));
       if (!steady) position[1] += .009 * Math.sin(s * 10) * Math.sin(Math.PI * t);
+      if (direct) {
+        // Settle the selected point into the center while approaching it.
+        const facing = aim(position,home.focus);
+        const blend = ease(Math.min(1, seconds / Math.min(.85, duration)));
+        return {position, yaw: yaw+turn(yaw,facing.yaw)*blend, pitch: mix(pitch,facing.pitch,blend)};
+      }
       return { position, yaw: angle, pitch: mix(pitch, goal.pitch, ease(t)) };
     }
   };
+}
+
+// Stay on the near side of the selected surface. A close tap turns in
+// place. Otherwise leave room to see the object, even at floor level.
+export function approach(from, target, clear = () => true) {
+  const range = dist(from,target);
+  const space = clamp(.76 + .08*range + .12*Math.abs(from[1]-target[1]), .88, 1.2);
+  let position = from;
+  if (range > space) {
+    const ideal = lerp(target,from,space/range);
+    ideal[1] = from[1];
+    const candidates = [];
+    for (const [l,r,b,t] of clearances) {
+      const p = [clamp(ideal[0],l,r), from[1], clamp(ideal[2],b,t)];
+      const gap = dist(p,target);
+      if (gap < .42 || gap >= range) continue;
+      const dot = (p[0]-target[0])*(from[0]-target[0]) + (p[2]-target[2])*(from[2]-target[2]);
+      if (dot <= 0) continue;
+      candidates.push({p, score: dist(ideal,p) + .5*Math.abs(space-gap)});
+    }
+    candidates.sort((a,b) => a.score-b.score);
+    position = candidates.find(({p}) => clear(p,target))?.p ?? from;
+  }
+  return {position, focus:target, ...aim(position,target)};
 }
 
 // Left follows the tour, right retraces it. In passages, offer local exits.
