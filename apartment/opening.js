@@ -324,7 +324,7 @@ export function opening(room, fov, reduced, handheld) {
     render(still ? 1 : painted, seconds);
   }
   window.addEventListener('resize',resize);
-  fetch('./assets/' + room + '.dots?v=7.3', {signal:request.signal, priority:'high'})
+  fetch(new URL('./assets/' + room + '.dots?v=7.3', import.meta.url), {signal:request.signal, priority:'high'})
     .then(r => {
       if (!r.ok) throw Error('No dot preview');
       return r.arrayBuffer();

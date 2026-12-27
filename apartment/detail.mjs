@@ -35,7 +35,7 @@ export function chooseDetail(mobile, files, start, end) {
   const texture = gl?.getParameter(gl.MAX_TEXTURE_SIZE) || 0;
   gl?.getExtension('WEBGL_lose_context')?.loseContext();
 
-  const url = new URL('./assets/surfaces.json?v=7.3', location.href);
+  const url = new URL('./assets/surfaces.json?v=7.3', import.meta.url);
   const timings = performance.getEntriesByName(url.href);
   const sample = timings[timings.length - 1];
   const seconds = Math.max(.001, (end - start) / 1000);

@@ -1,8 +1,8 @@
 import { targeting } from './target.mjs?v=7.5';
-import { chooseDetail, recordLoad } from './detail.mjs?v=7.3';
+import { chooseDetail, recordLoad } from './detail.mjs?v=7.5-route';
 import { approach, rooms, zones, zoneAt, roomAt, walk, aim, move, glide, clamp, lap, neighbors } from './navigation.mjs?v=7.5';
 import { makePlan } from './plan.js?v=7.5';
-import { opening } from './opening.js?v=7.4.3';
+import { opening } from './opening.js?v=7.5-route';
 
 const $ = id => document.getElementById(id);
 const root = document.documentElement;
@@ -47,7 +47,7 @@ function label() {
   zone = current;
   const room = zones[zone];
   $('room').querySelector('span').textContent = room.name;
-  $('room').querySelector('img').src = './type/' + room.id + '.svg';
+  $('room').querySelector('img').src = new URL('./type/' + room.id + '.svg', import.meta.url).href;
   const exits = neighbors(zone);
   ['previous','forward'].forEach((id, i) => {
     const neighbor = rooms[exits[i]];
@@ -324,8 +324,10 @@ function fail(text) {
   clearInput();
 }
 
+const asset = file => new URL('./assets/' + file, import.meta.url).href;
+
 async function get(file) {
-  const response = await fetch('./assets/' + file + '?v=7.3');
+  const response = await fetch(asset(file) + '?v=7.3');
   if (!response.ok || response.headers.get('content-type')?.includes('text/html')) throw Error('Missing ' + file);
   return response;
 }
@@ -352,7 +354,7 @@ async function start() {
   const settings = manifest.settings;
   settings.cameras = [{initial: {position: initial.position, target: initial.target, fov: 68}}];
   const viewer = await createViewer({
-    container: $('scene'), settings, contentUrl: './assets/' + file, contentFilename: file,
+    container: $('scene'), settings, contentUrl: asset(file), contentFilename: file,
     contents: Promise.resolve(scan), renderer: 'webgl', stochastic: 'off', noanim: true, ui: false
   });
   intro.progress(.36);
