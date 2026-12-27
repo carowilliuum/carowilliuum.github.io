@@ -115783,7 +115783,7 @@ const measureCanvas = (canvas) => ({
 const resizeCanvas = (canvas, cssSize, resolutionScale) => {
     if (!cssSize.width || !cssSize.height)
         return;
-    const scale = Math.min(canvasPixelRatio() * resolutionScale, (document.documentElement.dataset.quality === "lite" ? 1280 : 2400) / Math.max(cssSize.width, cssSize.height));
+    const scale = Math.min(canvasPixelRatio() * resolutionScale, (document.documentElement.dataset.quality === "lite" ? 1280 : document.documentElement.dataset.quality === "plus" ? 1680 : 2400) / Math.max(cssSize.width, cssSize.height));
     const width = Math.ceil(cssSize.width * scale);
     const height = Math.ceil(cssSize.height * scale);
     if (width !== canvas.width || height !== canvas.height) {

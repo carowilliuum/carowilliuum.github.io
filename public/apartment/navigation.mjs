@@ -29,7 +29,7 @@ export function zoneAt([x, , z]) {
   return z < -1.35 ? 6 : 5;
 }
 
-// Return to a nearby selectable room when leaving free walk in a passage.
+// Return to a nearby selectable room for Reset in a passage.
 export function roomAt(position) {
   const zone = zoneAt(position);
   if (zone < rooms.length) return zone;
@@ -67,7 +67,7 @@ export const walkable = ([x, , z]) => clearances.some(([l, r, b, t]) =>
 // and stay level unless the user explicitly changes height.
 export function glide(velocity, right, forward, lift, dt, slow = false) {
   const scale = (slow ? 1 : 4) / Math.max(1, Math.hypot(right, forward, lift));
-  const target = [right * scale, forward * scale, lift * scale];
+  const target = [right * scale * .8, forward * scale * .8, lift * scale];
   const speed = Math.hypot(...target);
   // Slightly shorter coast on release, retaining the v5 acceleration.
   const damping = speed === 0 ? .9905 : speed > Math.hypot(...velocity) ? .992 : .993;
@@ -148,8 +148,8 @@ function route(from, to) {
   return path;
 }
 
-export function walk(from, destination, yaw, pitch, steady = false) {
-  const { position: to, target } = rooms[destination];
+export function walk(from, destination, yaw, pitch, steady = false, home = null) {
+  const { position: to, target } = home ?? rooms[destination];
   const path = route(from, to);
   const track = [from];
   for (let i = 1; i < path.length - 1; i++) {
@@ -168,7 +168,7 @@ export function walk(from, destination, yaw, pitch, steady = false) {
   const lengths = [0];
   for (let i = 1; i < track.length; i++) lengths.push(lengths[i - 1] + dist(track[i - 1], track[i]));
   const length = lengths[lengths.length - 1];
-  const goal = aim(to, target);
+  const goal = home ? { yaw: home.yaw, pitch: home.pitch } : aim(to, target);
   function sample(s) {
     const i = lengths.findIndex(n => n >= s);
     if (i <= 0) return i === 0 ? from : to;
@@ -220,4 +220,21 @@ export function walk(from, destination, yaw, pitch, steady = false) {
       return { position, yaw: angle, pitch: mix(pitch, goal.pitch, ease(t)) };
     }
   };
+}
+
+// Left follows the tour, right retraces it. In passages, offer local exits.
+export function neighbors(zone) {
+  if (zones[zone].id === 'hall') return [3, 4];
+  if (zones[zone].id === 'laundry') return [3, 2];
+  return [(zone + 1) % rooms.length, (zone + rooms.length - 1) % rooms.length];
+}
+
+// A passage starts between kitchen and bathroom. Include all five rooms in
+// that case. Else the last leg replaces the current room stop with our origin.
+export function lap(pose) {
+  const zone = zoneAt(pose.position);
+  const count = rooms.length - Number(zone < rooms.length);
+  const first = neighbors(zone)[0];
+  const stops = Array.from({length: count}, (_, i) => ({index: (first + i) % rooms.length}));
+  return [...stops, {home: {...pose, position: [...pose.position]}}];
 }
