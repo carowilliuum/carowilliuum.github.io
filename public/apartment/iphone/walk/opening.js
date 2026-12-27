@@ -1,15 +1,30 @@
 // The first 192 bytes are the entry camera's 64 RGB swatches.
-// Keep highlights subdued on black, lifting chroma in the dimmer furniture.
+// Color is sampled from the scan. The sand alternative uses only luminance.
 export function decode(buffer, stride = 1) {
   const bytes = new Uint8Array(buffer, 0, 192);
   const palette = Array.from({length:64}, (_, i) => {
     const channels = bytes.subarray(3*i, 3*i+3);
     const [r,g,b] = channels;
     const luma = .213*r + .715*g + .072*b;
-    const base = 10 + 106 * (luma/255) ** 1.18;
-    const color = Array.from(channels, c => Math.round(Math.max(4, Math.min(196, base + (c-luma)*1.12))));
-    const glow = color.map(c => Math.min(222,Math.round(c*1.36+10)));
-    return {tone: luma/17, ink:'rgba(' + color.join(',') + ',.83)', glow:'rgb(' + glow.join(',') + ')'};
+    // Use a mild warm white point on neutral fabrics. Lift the midtones
+    // in wood and upholstery without assigning new hues to colored objects.
+    const chroma = Math.max(r,g,b) - Math.min(r,g,b);
+    const neutral = Math.max(0,1-chroma/36);
+    const white = [1.045,1,.91];
+    const base = 8 + 174*(luma/255)**.86;
+    const color = Array.from(channels, (c,k) => {
+      const gain = 1 + neutral*(white[k]-1);
+      const value = base*gain + (1.18-.32*Math.min(1,chroma/120))*(c-luma);
+      return Math.round(Math.max(3,Math.min(226,value)));
+    });
+    const glow = color.map(c => Math.min(245,Math.round(c*1.22)));
+    const tone = luma/17;
+    const sand = [245, 216, 169];
+    const wash = strength => 'rgb(' + sand.map(c => Math.round(c*strength)).join(',') + ')';
+    return {
+      natural: {tone, ink:'rgba(' + color.join(',') + ',.83)', glow:'rgb(' + glow.join(',') + ')'},
+      sand: {tone, ink:wash(.09 + .68*luma/255), glow:wash(.47 + .53*luma/255)}
+    };
   });
   const data = new Uint32Array(buffer, bytes.length);
   return {palette, records:stride === 1 ? data : data.filter((_,i) => i % stride === 0)};
@@ -17,7 +32,8 @@ export function decode(buffer, stride = 1) {
 
 // Each record is an observed center projected through the room's camera.
 // Accumulate settled dots once. Only the moving frontier needs redrawing.
-export function field(host, {records,palette}, fov, style) {
+export function field(host, {records,palette: colors}, fov, style) {
+  const palette = colors.map(entry => style === 'sand' ? entry.sand : entry.natural);
   const layer = () => {
     const canvas = document.createElement('canvas');
     host.append(canvas);
@@ -53,7 +69,7 @@ export function field(host, {records,palette}, fov, style) {
       const row = rows[Math.ceil((height - y) / dy) - 1];
       const column = Math.floor(x / dx);
       if (!row.has(column)) row.set(column, {height:.32 * tone + .5 * depth, index});
-    } else if (style === 'orbit') {
+    } else if (style === 'orbit' || style === 'sand') {
       time = .08 + .58 * (1-d) + .22 * jitter + .12 * depth / 7;
     }
     bins[Math.min(639, Math.floor(time * 640))].push(x, y, index, jitter);
@@ -132,7 +148,7 @@ export function opening(room, fov, reduced) {
   const meter = document.getElementById('progress');
   const line = meter.querySelector('i');
   const requested = new URLSearchParams(location.search).get('opening');
-  const style = ['etch','orbit'].includes(requested) ? requested : 'radial';
+  const style = ['etch','orbit','sand'].includes(requested) ? requested : 'radial';
   const request = new AbortController();
   let render, records, frame, done, closed = false, value = 0, goal = .14;
   let start = performance.now(), previous = start;
