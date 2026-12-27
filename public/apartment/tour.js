@@ -1,5 +1,6 @@
-import { rooms, zones, zoneAt, roomAt, walk, aim, move, clamp } from './navigation.mjs';
-import { makePlan } from './plan.js';
+import { rooms, zones, zoneAt, roomAt, walk, aim, move, glide, clamp } from './navigation.mjs?v=7';
+import { makePlan } from './plan.js?v=7';
+import { opening } from './opening.js?v=7';
 
 const $ = id => document.getElementById(id);
 const root = document.documentElement;
@@ -8,8 +9,7 @@ const mobile = navigator.maxTouchPoints > 0 || matchMedia('(pointer: coarse)').m
 const lite = params.get('quality') === 'lite' || (params.get('quality') !== 'full' && mobile);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const degrees = 180 / Math.PI;
-const maxWalkSpeed = .96 * 1.3;
-const heightSpeed = .6;
+let velocity = [0, 0, 0];
 const quality = root.dataset.quality = lite ? 'lite' : 'full';
 // Use the same walks on phones and laptops. Reduce Motion removes head bob.
 // The viewer's own switch allows instant room changes on either platform.
@@ -36,11 +36,15 @@ const floorPlan = makePlan(i => {
   go(i);
 });
 
+// The guided loop runs leftward on the plan. Keep arrow captions, taps
+// and bracket shortcuts on the same mapping, independent of map indices.
+const steps = { previous: 1, forward: -1 };
+
 function label() {
   const room = guided ? rooms[stop] : zones[zoneAt(pose.position)];
   $('room').querySelector('span').textContent = room.name;
   $('room').querySelector('img').src = './type/' + room.id + '.svg';
-  for (const [id, delta] of [['previous', -1], ['forward', 1]]) {
+  for (const [id, delta] of Object.entries(steps)) {
     const neighbor = rooms[(stop + delta + rooms.length) % rooms.length];
     $(id).querySelector('small').textContent = neighbor.name;
     $(id).setAttribute('aria-label', 'Walk to ' + neighbor.name);
@@ -107,8 +111,7 @@ $('guide').onclick = () => {
   if (!guided) { setGuided(true); go(stop); }
 };
 $('free').onclick = () => { if (guided) setGuided(false); };
-$('previous').onclick = () => go(stop - 1);
-$('forward').onclick = () => go(stop + 1);
+for (const [id, delta] of Object.entries(steps)) $(id).onclick = () => go(stop + delta);
 $('recenter').onclick = () => { setZoom(1); go(stop); };
 $('auto').onclick = () => {
   if (auto) return play(false, true);
@@ -125,7 +128,8 @@ $('map').onclick = e => {
   const r = e.target.getBoundingClientRect();
   if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) $('map').close();
 };
-function setHeight(value) {
+function setHeight(value, fromKeys = false) {
+  if (!fromKeys) velocity[2] = 0;
   if (guided) return;
   const slider = $('height');
   // Keep sub-step key movement so the slider's rounding doesn't affect speed.
@@ -180,6 +184,7 @@ function pointer(id, update, release = () => {}) {
   };
 }
 function clearInput() {
+  velocity.fill(0);
   keys.clear();
   releases.forEach(release => release());
 }
@@ -206,9 +211,11 @@ window.addEventListener('blur', clearInput);
 document.addEventListener('visibilitychange', clearInput);
 window.addEventListener('resize', () => { clearInput(); dirty = true; });
 window.addEventListener('keydown', e => {
-  if ($('controls').hidden || $('map').open || e.ctrlKey || e.altKey || e.metaKey || (e.target.type === 'range' && e.key.startsWith('Arrow'))) return;
+  const movement = !guided && ['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE'].includes(e.code);
+  if (!guided && (e.code === 'ControlLeft' || e.code === 'ControlRight')) keys.add(e.code);
+  if ($('controls').hidden || $('map').open || (e.ctrlKey && !movement) || e.altKey || e.metaKey || (e.target.type === 'range' && e.key.startsWith('Arrow'))) return;
   if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code) ||
-      (!guided && ['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE'].includes(e.code))) {
+      movement) {
     keys.add(e.code);
     e.preventDefault();
   }
@@ -218,8 +225,8 @@ window.addEventListener('keydown', e => {
     else setHeight(rooms[stop].position[1]);
   }
   if (e.code === 'KeyM') $('open-map').click();
-  if (guided && e.code === 'BracketLeft') go(stop - 1);
-  if (guided && e.code === 'BracketRight') go(stop + 1);
+  if (guided && e.code === 'BracketLeft') $('previous').click();
+  if (guided && e.code === 'BracketRight') $('forward').click();
 });
 window.addEventListener('keyup', e => keys.delete(e.code));
 
@@ -237,23 +244,27 @@ function update(dt) {
   if (horizontal || vertical) look(horizontal * dt * 1.8 / zoom, vertical * dt * 1.35 / zoom);
   if (guided) return;
   const lift = keys.has('KeyE') - keys.has('KeyQ');
-  if (lift) setHeight(pose.position[1] + lift * dt * heightSpeed);
   const right = sticks.move[0] + keys.has('KeyD') - keys.has('KeyA');
   const forward = -sticks.move[1] + keys.has('KeyW') - keys.has('KeyS');
-  if (right || forward) {
+  const slow = keys.has('ControlLeft') || keys.has('ControlRight');
+  velocity = glide(velocity, right, forward, lift, dt, slow);
+  if (velocity[2]) setHeight(pose.position[1] + velocity[2] * dt, true);
+  if (velocity[0] || velocity[1]) {
     journey = null;
-    const scale = dt * maxWalkSpeed / Math.max(1, Math.hypot(right, forward));
     const before = zoneAt(pose.position);
-    pose.position = move(pose.position, pose.yaw, right * scale, forward * scale);
+    pose.position = move(pose.position, pose.yaw, velocity[0] * dt, velocity[1] * dt);
     const here = roomAt(pose.position);
     if (here !== stop || before !== zoneAt(pose.position)) { stop = here; label(); }
     dirty = true;
   }
 }
 
+const fieldOfView = () => clamp(68 + (1.3 - innerWidth / innerHeight) * 23, 59, 86);
+const intro = opening(initial.id, fieldOfView, reducedMotion.matches);
+
 function draw({ camera, app }) {
   if (!dirty) return;
-  const fov = clamp(68 + (1.3 - innerWidth / innerHeight) * 23, 59, 86);
+  const fov = fieldOfView();
   camera.setPosition(...pose.position);
   camera.setEulerAngles(pose.pitch * degrees, -pose.yaw * degrees, 0);
   camera.camera.horizontalFov = false;
@@ -266,6 +277,7 @@ function draw({ camera, app }) {
 }
 
 function fail(text) {
+  intro.stop();
   $('controls').hidden = true;
   $('loader').hidden = false;
   root.dataset.ready = 'error';
@@ -276,7 +288,7 @@ function fail(text) {
 }
 
 async function get(file) {
-  const response = await fetch('./assets/' + file);
+  const response = await fetch('./assets/' + file + '?v=7');
   if (!response.ok || response.headers.get('content-type')?.includes('text/html')) throw Error('Missing ' + file);
   return response;
 }
@@ -287,27 +299,42 @@ async function start() {
     return fail('Please use a browser with WebGL 2 and gzip decompression support.');
   }
   const manifest = await (await get('manifest.json')).json();
+  intro.progress(.23);
   const file = quality + '.sog';
   const [{createViewer, addHybrid}, surfaces, scan] = await Promise.all([
-    import('./assets/viewer.js'), get('surfaces.json').then(r => r.json()), get(file)
+    import('./assets/viewer.js?v=7'), get('surfaces.json').then(r => r.json()), get(file)
   ]);
+  intro.progress(.32);
   const settings = manifest.settings;
   settings.cameras = [{initial: {position: initial.position, target: initial.target, fov: 68}}];
   const viewer = await createViewer({
     container: $('scene'), settings, contentUrl: './assets/' + file, contentFilename: file,
     contents: Promise.resolve(scan), renderer: 'webgl', stochastic: 'off', noanim: true, ui: false
   });
+  intro.progress(.36);
   let lost = false;
   const {app, events, state} = viewer;
   app.graphicsDevice.canvas.addEventListener('webglcontextlost', () => {
     lost = true;
     fail('The graphics session was interrupted. Reload the tour to continue.');
   });
+  const downloaded = percent => intro.progress(.36 + .49 * percent / 100);
+  events.on('progress:changed', downloaded);
+  downloaded(state.progress);
   const first = state.loaded ? Promise.resolve() : new Promise(resolve => events.once('loaded:changed', resolve));
-  await Promise.all([viewer.sceneLoad, addHybrid(app, viewer.camera, surfaces), first]);
-  if (lost) return;
+  await Promise.all([
+    viewer.sceneLoad.then(() => intro.progress(.93)),
+    addHybrid(app, viewer.camera, surfaces), first
+  ]);
+  events.off('progress:changed', downloaded);
+  if (lost || root.dataset.ready === 'error') return;
   label();
   draw(viewer);
+  // Only start the color dissolve once this exact camera has rendered.
+  await new Promise(resolve => app.once('postrender', resolve));
+  clearTimeout(timeout);
+  await intro.finish();
+  if (lost || root.dataset.ready === 'error') return;
   // Measure active time ourselves. The embedded viewer clamps its time step
   // on slow devices. Pause timing while the map is open or the tab is hidden.
   let lastFrame;

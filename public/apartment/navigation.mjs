@@ -3,7 +3,7 @@ export const rooms = [
   { id: 'living', name: 'Living room', position: [1.02, -.09, 1.11], target: [2.28, -.76, 1.99] },
   { id: 'dining', name: 'Dining room', position: [2.89, -.045, -.69], target: [3.75, -.47, -1.84] },
   { id: 'kitchen', name: 'Kitchen', position: [2.18, -.12, -1.65], target: [.78, -.65, -1.69] },
-  { id: 'bath', name: 'Bathroom', position: [-2.77, -.22, -1.01], target: [-4.1, -.77, -2] },
+  { id: 'bath', name: 'Bathroom', position: [-2.8, .001, -.934], target: [-4.1, -.55, -1.775] },
   { id: 'bedroom', name: 'Bedroom', position: [-1.65, .15, 2.17], target: [-3.27, -.18, 2.21] },
 ];
 
@@ -41,24 +41,40 @@ export function roomAt(position) {
 // Share the same doorways for stick motion, rerouting and guided walks.
 export const clearances = [
   [-.27, 4.05, .27, 1.12], [-.28, 1.48, .15, 2.93], [1.26, 2.79, .28, 1.23],
-  [2.77, 3.88, -.72, .63], [2.54, 4.04, -.85, -.49], [2.52, 2.91, -2.46, -.52],
+  [2.77, 3.69, -.72, .63], [2.54, 4.04, -.85, -.49], [2.52, 2.91, -2.46, -.52],
+  // Free access above the sectional, stopping inside the wall and window.
+  [.43, 4.24, .51, 3.49],
   // Desk ends at z=-2.35. Wrap around the far edge to the glass cabinet.
   [2.52, 2.91, -2.71, -2.26], [2.68, 3.93, -2.72, -2.42],
   [3.85, 4.07, -2.49, -.72],
   // The fridge projects less than the stove. Step into its recess.
   [1.06, 2.07, -1.67, -1.04], [.84, 1.19, -1.68, -1.24],
   [2.11, 2.89, -2.02, -1.43], [-.35, 2.18, -2.04, -1.45],
-  [-1.2, -.07, -2.03, -1.56], [-1.74, -.73, -2.43, -1.59],
-  [-1.32, -.89, -1.89, -.56], [-2.28, -.78, -1.11, .14],
-  [-1.27, .55, .04, .36], [-1.27, -.76, -.56, 1.43],
-  [-3.62, -1.91, -1.1, -.73], [-3.97, -2.91, -2.14, -.78],
+  [-1.2, -.07, -2.03, -1.65], [-1.58, -.73, -2.43, -1.59],
+  // Turn in front of the washer and stay clear of the closet handle.
+  [-1.32, -.89, -1.89, -.56], [-2.28, -.78, -1.11, -.58], [-1.31, -.78, -.58, .14],
+  [-1.27, .55, .04, .36], [-1.27, -.81, -.56, 1.43],
+  [-3.6, -1.91, -1.145, -.738], [-3.91, -2.91, -1.93, -.70],
   // Foot of the bed, then the door-side and window-side aisles.
-  [-2.04, -1, 1, 3.43], [-3.87, -1.38, .89, 1.21],
+  [-2.04, -1.23, 1, 3.43], [-1.32, -1, 1, 1.81], [-3.87, -1.38, .89, 1.21],
   [-3.85, -1.65, 3.13, 3.44],
 ];
 
 export const walkable = ([x, , z]) => clearances.some(([l, r, b, t]) =>
   x >= l && x <= r && z >= b && z <= t);
+
+// Velocity response from v5 standalone Fly. Keep analog stick magnitude
+// and stay level unless the user explicitly changes height.
+export function glide(velocity, right, forward, lift, dt, slow = false) {
+  const scale = (slow ? 1 : 4) / Math.max(1, Math.hypot(right, forward, lift));
+  const target = [right * scale, forward * scale, lift * scale];
+  const speed = Math.hypot(...target);
+  // Slightly shorter coast on release, retaining the v5 acceleration.
+  const damping = speed === 0 ? .9905 : speed > Math.hypot(...velocity) ? .992 : .993;
+  const amount = 1 - damping ** (1000 * dt);
+  const next = velocity.map((v, i) => mix(v, target[i], amount));
+  return !speed && Math.hypot(...next) < .01 ? [0, 0, 0] : next;
+}
 
 export function move(position, yaw, right, forward) {
   const p = [...position];

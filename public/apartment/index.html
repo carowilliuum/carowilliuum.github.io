@@ -1,14 +1,14 @@
 <!doctype html>
-<html lang="en" data-mode="guided">
+<html lang="en" style="background:#000" data-version="7" data-mode="guided">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#212923">
+  <meta name="theme-color" content="#000000">
   <meta name="robots" content="noindex,nofollow">
   <title>1045 sixth str</title>
-  <link rel="preload" as="image" href="./type/title.svg?v=1045">
+  <link rel="preload" as="image" href="./type/title.svg?v=7">
   <link rel="preload" as="font" href="./type/RobotoMono.ttf" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="./tour.css">
+  <link rel="stylesheet" href="./tour.css?v=7">
 </head>
 <body>
   <svg aria-hidden="true" class="sprites" xmlns="http://www.w3.org/2000/svg">
@@ -31,7 +31,9 @@
   <div id="shade"></div>
   <a class="glass circle home" href="/" aria-label="Back to homepage"><svg><use href="#back"/></svg></a>
   <div id="loader">
-    <h1><span class="sr-only">1045 sixth str</span><img src="./type/title.svg?v=1045" alt=""></h1>
+    <canvas id="wave" aria-hidden="true"></canvas>
+    <h1><span class="sr-only">1045 sixth str</span><img src="./type/title.svg?v=7" alt=""></h1>
+    <div id="progress" role="progressbar" aria-label="Loading apartment" aria-valuenow="0"><i></i></div>
     <div id="status" role="status" hidden></div>
     <div id="retry" hidden><a href="">Try again</a> <a href="?quality=lite">Load lighter scan</a></div>
     <noscript>Enable JavaScript to open the tour.</noscript>
@@ -95,6 +97,6 @@
     <label class="motion" for="motion">Walking animation<input type="checkbox" id="motion" checked></label>
     <div class="quality"><span>Scan detail</span><a id="lite" href="?quality=lite">Lite</a><a id="full" href="?quality=full">Full</a></div>
   </dialog>
-  <script type="module" src="./tour.js"></script>
+  <script type="module" src="./tour.js?v=7"></script>
 </body>
 </html>
