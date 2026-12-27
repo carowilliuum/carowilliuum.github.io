@@ -1,7 +1,7 @@
 import { chooseDetail, recordLoad } from './detail.mjs?v=7.3';
 import { rooms, zones, zoneAt, roomAt, walk, aim, move, glide, clamp, lap, neighbors } from './navigation.mjs?v=7.3';
 import { makePlan } from './plan.js?v=7.3';
-import { opening } from './opening.js?v=7.3';
+import { opening } from './opening.js?v=7.3.2';
 
 const $ = id => document.getElementById(id);
 const root = document.documentElement;
