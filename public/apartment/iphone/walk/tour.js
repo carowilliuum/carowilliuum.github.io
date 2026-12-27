@@ -1,12 +1,18 @@
 import { chooseDetail, recordLoad } from './detail.mjs?v=7.3';
 import { rooms, zones, zoneAt, roomAt, walk, aim, move, glide, clamp, lap, neighbors } from './navigation.mjs?v=7.3';
 import { makePlan } from './plan.js?v=7.3';
-import { opening } from './opening.js?v=7.4';
+import { opening } from './opening.js?v=7.4.1';
 
 const $ = id => document.getElementById(id);
 const root = document.documentElement;
 const params = new URLSearchParams(location.search);
 const mobile = navigator.maxTouchPoints > 0 || matchMedia('(pointer: coarse)').matches;
+// A touch-capable laptop still gets desktop walking speed. iPadOS can
+// report a Mac user agent and a fine pointer when using a trackpad.
+const handheld = matchMedia('(pointer: coarse)').matches || navigator.userAgentData?.mobile ||
+  /iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent) ||
+  (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
+const manualSpeed = handheld ? .7 : 1;
 const override = ['lite','plus','full'].find(q => params.get('quality') === q);
 let quality;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -252,13 +258,14 @@ function update(dt) {
   velocity = glide(velocity, right, forward, lift, dt, slow);
   if (velocity[2]) setHeight(pose.position[1] + velocity[2] * dt, true);
   if (velocity[0] || velocity[1]) {
-    pose.position = move(pose.position, pose.yaw, velocity[0] * dt, velocity[1] * dt);
+    const travel = dt * manualSpeed;
+    pose.position = move(pose.position, pose.yaw, velocity[0] * travel, velocity[1] * travel);
     dirty = true;
   }
 }
 
 const fieldOfView = () => clamp(68 + (1.3 - innerWidth / innerHeight) * 23, 59, 86);
-const intro = opening(initial.id, fieldOfView, reducedMotion.matches);
+const intro = opening(initial.id, fieldOfView, reducedMotion.matches, handheld);
 
 function draw({ camera, app }) {
   if (!dirty) return;
