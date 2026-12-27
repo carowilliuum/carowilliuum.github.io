@@ -1,6 +1,7 @@
+import { targeting } from './target.mjs?v=7.5';
 import { chooseDetail, recordLoad } from './detail.mjs?v=7.3';
-import { rooms, zones, zoneAt, roomAt, walk, aim, move, glide, clamp, lap, neighbors } from './navigation.mjs?v=7.3';
-import { makePlan } from './plan.js?v=7.3';
+import { approach, rooms, zones, zoneAt, roomAt, walk, aim, move, glide, clamp, lap, neighbors } from './navigation.mjs?v=7.5';
+import { makePlan } from './plan.js?v=7.5';
 import { opening } from './opening.js?v=7.4.3';
 
 const $ = id => document.getElementById(id);
@@ -134,7 +135,7 @@ $('map').onclick = e => {
   if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) $('map').close();
 };
 function setHeight(value, fromKeys = false) {
-  if (!fromKeys) velocity[2] = 0;
+  if (!fromKeys) { cancelTap(); velocity[2] = 0; }
   takeOver();
   const slider = $('height');
   // Keep sub-step key movement so the slider's rounding doesn't affect speed.
@@ -149,39 +150,66 @@ $('height').oninput = event => setHeight(event.target.valueAsNumber);
 $('lower-eye').onclick = () => setHeight(pose.position[1] - .1);
 $('raise-eye').onclick = () => setHeight(pose.position[1] + .1);
 
+let targets, requestId = 0;
+function cancelTap() {
+  requestId++;
+  targets?.hide();
+}
+
+async function visit(x,y) {
+  clearInput();
+  takeOver();
+  const id = requestId;
+  const hit = await targets.pick(x,y);
+  if (id !== requestId || !hit) return;
+  targets.pin(hit);
+  go({home: approach(pose.position, hit.focus, targets.clear)});
+}
+
 // A separate pointer owner for each surface allows two thumbs simultaneously.
 const releases = [];
 function pointer(id, update, release = () => {}) {
   const el = $(id);
-  let owner = null, prev;
+  let owner = null, prev, tap;
+  const isTap = e => tap && Math.hypot(e.clientX-tap.clientX,e.clientY-tap.clientY)
+    <= (tap.pointerType === 'touch' ? 10 : 5);
   const reset = () => {
     if (owner === null) return;
     const pointerId = owner;
-    owner = null;
+    owner = tap = null;
     if (el.hasPointerCapture(pointerId)) el.releasePointerCapture(pointerId);
     el.classList.remove('active');
     release();
   };
   releases.push(reset);
   el.onpointerdown = event => {
-    if (owner !== null || event.button !== 0) return;
+    if (owner !== null) { tap = null; return; }
+    if (event.button !== 0) return;
     event.preventDefault();
+    cancelTap();
     owner = event.pointerId;
+    tap = id === 'drag' && event.isPrimary ? event : null;
     el.setPointerCapture(owner);
     el.classList.add('active');
     prev = event;
-    update(event, prev);
+    if (!tap) update(event, prev);
   };
   el.onpointermove = event => {
-    if (event.pointerId !== owner) return;
+    if (event.pointerId !== owner || isTap(event)) return;
+    tap = null;
     update(event, prev);
     prev = event;
   };
   el.onpointerup = el.onpointercancel = el.onlostpointercapture = event => {
-    if (event.pointerId === owner) reset();
+    if (event.pointerId !== owner) return;
+    const clicked = event.type === 'pointerup' && isTap(event) &&
+      event.timeStamp-tap.timeStamp < 550;
+    reset();
+    if (clicked) visit(event.clientX,event.clientY);
   };
 }
 function clearInput() {
+  cancelTap();
   velocity.fill(0);
   keys.clear();
   for (const id of ['move','look']) {
@@ -214,6 +242,7 @@ window.addEventListener('keydown', e => {
   if ($('controls').hidden || $('map').open || (e.ctrlKey && !movement) || e.altKey || e.metaKey || (e.target.type === 'range' && e.key.startsWith('Arrow'))) return;
   if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code) ||
       movement) {
+    cancelTap();
     keys.add(e.code);
     e.preventDefault();
   }
@@ -280,6 +309,7 @@ function draw({ camera, app }) {
   camera.camera.farClip = 80;
   app.renderNextFrame = true;
   floorPlan(pose);
+  targets?.follow();
   dirty = false;
 }
 
@@ -336,6 +366,8 @@ async function start() {
     lost = true;
     fail('The graphics session was interrupted. Reload the tour to continue.');
   });
+  let picker;
+  events.once('picker:ready', value => { picker = value; });
   const downloaded = percent => intro.progress(.36 + .49 * percent / 100);
   events.on('progress:changed', downloaded);
   downloaded(state.progress);
@@ -366,6 +398,7 @@ async function start() {
     update(dt);
     draw(viewer);
   });
+  targets = targeting(viewer, surfaces, picker);
   $('loader').hidden = true;
   $('controls').hidden = false;
   root.dataset.ready = 'true';

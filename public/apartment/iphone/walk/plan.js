@@ -1,4 +1,4 @@
-import { rooms, zoneAt } from './navigation.mjs?v=7.3';
+import { rooms, zoneAt } from './navigation.mjs?v=7.5';
 
 // Plan units are 20 per scene unit. Origin in the SVG is at (92,76).
 const project = ([x, , z]) => [92 - 20 * x, 76 - 20 * z];

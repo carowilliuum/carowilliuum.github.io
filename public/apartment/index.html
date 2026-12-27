@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" style="background:#000" data-version="7.4.3">
+<html lang="en" style="background:#000" data-version="7.5">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -8,7 +8,7 @@
   <title>1045 sixth str</title>
   <link rel="preload" as="image" href="./type/title.svg?v=7.3">
   <link rel="preload" as="font" href="./type/RobotoMono.ttf" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="./tour.css?v=7.4.3">
+  <link rel="stylesheet" href="./tour.css?v=7.5">
 </head>
 <body>
   <svg aria-hidden="true" class="sprites" xmlns="http://www.w3.org/2000/svg">
@@ -38,6 +38,7 @@
   </div>
   <div id="controls" hidden>
     <div id="drag" aria-hidden="true"></div>
+    <div id="glint" aria-hidden="true" hidden></div>
     <div class="actions" role="group" aria-label="Tour playback">
       <button class="glass" id="auto"><svg><use href="#play"/></svg><span>Play tour</span></button>
       <button class="glass circle" id="recenter" aria-label="Reset room view" title="Reset room view"><svg><use href="#reset"/></svg></button>
@@ -81,10 +82,10 @@
       <div id="large-plan"></div>
       <nav aria-label="Walk to a room" id="rooms"></nav>
     </div>
-    <p id="instructions">Choose a room here or use the room arrows. Play takes one lap from here. Reset returns to the current room’s starting view. Move with the left stick or WASD to take over. Drag, use the right stick or press the arrow keys to look around. Adjust height with the slider or Q and E.</p>
+    <p id="instructions">Tap or click a spot to walk closer and look at it. Choose a room here or use the room arrows. Play takes one lap from here. Reset returns to the current room’s starting view. Move with the left stick or WASD to take over. Drag, use the right stick or press the arrow keys to look around. Adjust height with the slider or Q and E.</p>
     <label class="motion" for="motion">Walking animation<input type="checkbox" id="motion" checked></label>
     <div class="quality"><span>Scan detail</span><a id="adaptive" href="?">Auto</a><a id="lite" href="?quality=lite">Lite</a><a id="plus" href="?quality=plus">Plus</a><a id="full" href="?quality=full">Full</a></div>
   </dialog>
-  <script type="module" src="./tour.js?v=7.4.3"></script>
+  <script type="module" src="./tour.js?v=7.5"></script>
 </body>
 </html>
