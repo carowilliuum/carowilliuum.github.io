@@ -71,33 +71,53 @@
     "lite": 1048576
   },
   "files": {
-    "bath.bin": {
-      "bytes": 240000,
-      "sha256": "1ad48ce040005c1f71dd59d07424cf575799d32e04f77319f216e4c026325b0c"
+    "bath-points.webp": {
+      "bytes": 93002,
+      "sha256": "76a90027e91724ca8448471c1fd5873cd653ef8a88a55998fc1d26f53e0d9c06"
     },
-    "bedroom.bin": {
-      "bytes": 240000,
-      "sha256": "5b740942f6e621b2ee0fa33cff5ca7ed0a9e988049f8910e60b4cf1f2d9098fc"
+    "bath.webp": {
+      "bytes": 49932,
+      "sha256": "6a42c7fca0b9ba80474521476d6cf518997a4bf4eb9862be21b4231004047525"
     },
-    "dining.bin": {
-      "bytes": 240000,
-      "sha256": "4833a6b8accfa5b068b14cb766c658e77fd7af59ce5125734a6dbf58a5566801"
+    "bedroom-points.webp": {
+      "bytes": 124898,
+      "sha256": "8ef74b1ee57b522f4859fb51c6d80d29ba7530c29a16789bfa2542482b06cde0"
+    },
+    "bedroom.webp": {
+      "bytes": 34398,
+      "sha256": "d7aee8561af1389d6377d864d00a994abf41d1d6a0c6a5ce807ee0b53fc12c2d"
+    },
+    "dining-points.webp": {
+      "bytes": 161132,
+      "sha256": "153bd006b44ed589d94209a45b1beb5f373651279be0dccd8aef71be8b221e4c"
+    },
+    "dining.webp": {
+      "bytes": 46704,
+      "sha256": "38fc6fc43306d8fc18bb1d53cf59f328b8e12198f109255fa514804f80b24d37"
     },
     "full.sog": {
       "bytes": 37246839,
       "sha256": "841514d5a5486bb154694890019ed6d142afbaac45e3871f2573ded4d6164cf9"
     },
-    "kitchen.bin": {
-      "bytes": 240000,
-      "sha256": "0b656aac395598e2bab9c4dab93986a879dc640a23016b517a1326594475dae8"
+    "kitchen-points.webp": {
+      "bytes": 209148,
+      "sha256": "3258526bbd35da4854d5bf208546014c15a011dd0c4f568c138a999769e3c900"
+    },
+    "kitchen.webp": {
+      "bytes": 71926,
+      "sha256": "d21d99e7b94b387730e007a1d787d22074890ea4725edb12f846e005cacbf449"
     },
     "lite.sog": {
       "bytes": 7095629,
       "sha256": "2266d6a85a3fb8093cefadd2af0316a4a16ea94578255047ea3db4676022592e"
     },
-    "living.bin": {
-      "bytes": 240000,
-      "sha256": "5fce49ad4ba75e2092060f2629a8419c51c2dde214afb955b0f2f59e7d44feb3"
+    "living-points.webp": {
+      "bytes": 170012,
+      "sha256": "332e11602aff0c981c7a357834085068609e894be5df124af9fac72adbfc623a"
+    },
+    "living.webp": {
+      "bytes": 119164,
+      "sha256": "69615a3801d4836a9a9702dc86afec1d2979d11244258be258f6058fb92d8fcd"
     },
     "surfaces.json": {
       "bytes": 982348,
